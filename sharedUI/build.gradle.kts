@@ -20,6 +20,7 @@ kotlin {
             isStatic = true
             binaryOption("bundleId", "dev.seabat.cop.sharedui")
             export(project(":sharedLogic"))
+            export(libs.nsexception.kt.core)
         }
     }
     android {
@@ -65,6 +66,10 @@ kotlin {
             implementation(libs.koin.compose.viewmodel)
 
             implementation(libs.coil.compose)
+        }
+        iosMain.dependencies {
+            // Kotlin の例外を Crashlytics に記録するため、Swift 側から使う
+            api(libs.nsexception.kt.core)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
