@@ -14,6 +14,7 @@
 - **Ktor**: 画像のダウンロード
 - **Coil**: 画像の表示
 - **Navigation Compose**: 画面遷移
+- **Firebase Crashlytics**: クラッシュの記録（iOS の Kotlin の例外は NSExceptionKt を通して記録）
 - **compose-nav-graph**: 画面遷移図とプレビュー一覧の生成（開発用）
 - **ktlint**: コードの整形と lint
 

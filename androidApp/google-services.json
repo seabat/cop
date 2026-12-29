@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "734889642245",
+    "project_id": "cop-app-3fa17",
+    "storage_bucket": "cop-app-3fa17.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:734889642245:android:d267835251f89d55648f6c",
+        "android_client_info": {
+          "package_name": "dev.seabat.cop"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAdhpMXRLfQAJLHeKmzrK2OZPKbMs6DdYQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
