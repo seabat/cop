@@ -33,11 +33,19 @@ interface ShopDao {
     )
     suspend fun detachReports(shopId: Long)
 
-    /** お店を削除する。そのお店のスイーツとレポートは、店名を残してお店だけを外す */
+    /** お店につながっている予約から、お店を外す。店名は最新のものを残す */
+    @Query(
+        "UPDATE reservations SET shopName = COALESCE((SELECT name FROM shops WHERE id = :shopId), shopName), " +
+            "shopId = NULL WHERE shopId = :shopId"
+    )
+    suspend fun detachReservations(shopId: Long)
+
+    /** お店を削除する。そのお店のスイーツ・レポート・予約は、店名を残してお店だけを外す */
     @Transaction
     suspend fun delete(id: Long) {
         detachSweets(id)
         detachReports(id)
+        detachReservations(id)
         deleteById(id)
     }
 

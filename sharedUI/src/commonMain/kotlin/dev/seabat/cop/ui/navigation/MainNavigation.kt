@@ -25,7 +25,9 @@ import dev.seabat.cop.ui.screens.home.HomeScreen
 import dev.seabat.cop.ui.screens.report.detail.ReportDetailScreen
 import dev.seabat.cop.ui.screens.report.edit.ReportEditScreen
 import dev.seabat.cop.ui.screens.report.list.ReportScreen
-import dev.seabat.cop.ui.screens.reservation.ReservationScreen
+import dev.seabat.cop.ui.screens.reservation.detail.ReservationDetailScreen
+import dev.seabat.cop.ui.screens.reservation.edit.ReservationEditScreen
+import dev.seabat.cop.ui.screens.reservation.list.ReservationScreen
 import dev.seabat.cop.ui.screens.settings.SettingsScreen
 import dev.seabat.cop.ui.screens.settings.category.CategoryListScreen
 import dev.seabat.cop.ui.screens.shop.detail.ShopDetailScreen
@@ -61,7 +63,38 @@ fun MainNavigation(modifier: Modifier = Modifier) {
                     goToSettings = dropUnlessResumed { navController.navigate(Screen.Settings) }
                 )
             }
-            composable<Screen.Reservation> { ReservationScreen() }
+            composable<Screen.Reservation> {
+                ReservationScreen(
+                    goToDetail = { reservationId ->
+                        navController.navigate(Screen.ReservationDetail(reservationId)) { launchSingleTop = true }
+                    },
+                    goToAdd = dropUnlessResumed { navController.navigate(Screen.ReservationEdit()) }
+                )
+            }
+            composable<Screen.ReservationDetail> { entry ->
+                val reservationId = entry.toRoute<Screen.ReservationDetail>().reservationId
+                ReservationDetailScreen(
+                    reservationId = reservationId,
+                    onBackClick = dropUnlessResumed { navController.popBackStack() },
+                    onDeleted = { navController.popBackStack<Screen.ReservationDetail>(inclusive = true) },
+                    goToEdit = dropUnlessResumed { navController.navigate(Screen.ReservationEdit(reservationId)) },
+                    goToReportAdd =
+                        dropUnlessResumed { navController.navigate(Screen.ReportEdit(reservationId = reservationId)) },
+                    goToSweetsDetail = { sweetsId ->
+                        navController.navigate(Screen.SweetsDetail(sweetsId)) { launchSingleTop = true }
+                    },
+                    goToShopDetail = { shopId ->
+                        navController.navigate(Screen.ShopDetail(shopId)) { launchSingleTop = true }
+                    }
+                )
+            }
+            composable<Screen.ReservationEdit> { entry ->
+                ReservationEditScreen(
+                    reservationId = entry.toRoute<Screen.ReservationEdit>().reservationId,
+                    onBackClick = dropUnlessResumed { navController.popBackStack() },
+                    onCompleted = { navController.popBackStack<Screen.ReservationEdit>(inclusive = true) }
+                )
+            }
             composable<Screen.Sweets> {
                 SweetsScreen(
                     goToSweetsDetail = { sweetsId ->
@@ -134,10 +167,19 @@ fun MainNavigation(modifier: Modifier = Modifier) {
                 )
             }
             composable<Screen.ReportEdit> { entry ->
+                val route = entry.toRoute<Screen.ReportEdit>()
                 ReportEditScreen(
-                    reportId = entry.toRoute<Screen.ReportEdit>().reportId,
+                    reportId = route.reportId,
+                    reservationId = route.reservationId,
                     onBackClick = dropUnlessResumed { navController.popBackStack() },
-                    onCompleted = { navController.popBackStack<Screen.ReportEdit>(inclusive = true) }
+                    onCompleted = {
+                        // 予約から書いたときは予約が消えているため、予約の詳細も一緒に閉じる
+                        if (route.reservationId == null) {
+                            navController.popBackStack<Screen.ReportEdit>(inclusive = true)
+                        } else {
+                            navController.popBackStack<Screen.ReservationDetail>(inclusive = true)
+                        }
+                    }
                 )
             }
             composable<Screen.Settings> {

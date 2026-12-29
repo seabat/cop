@@ -32,10 +32,7 @@ import cop.sharedui.generated.resources.report_edit_title
 import cop.sharedui.generated.resources.report_rating
 import cop.sharedui.generated.resources.report_sweets_new_hint
 import cop.sharedui.generated.resources.save
-import cop.sharedui.generated.resources.sweets_name
 import dev.seabat.cop.domain.model.RunStatus
-import dev.seabat.cop.domain.model.Shop
-import dev.seabat.cop.domain.model.Sweets
 import dev.seabat.cop.ui.components.AppBar
 import dev.seabat.cop.ui.components.AppProgress
 import dev.seabat.cop.ui.components.DateTimeInput
@@ -43,10 +40,7 @@ import dev.seabat.cop.ui.components.EmptyState
 import dev.seabat.cop.ui.components.FormTextField
 import dev.seabat.cop.ui.components.ImageInput
 import dev.seabat.cop.ui.components.RatingInput
-import dev.seabat.cop.ui.components.ShopNameField
-import dev.seabat.cop.ui.components.SuggestTextField
-import dev.seabat.cop.ui.components.Suggestion
-import dev.seabat.cop.ui.components.rememberSuggestTextState
+import dev.seabat.cop.ui.components.ShopAndSweetsInput
 import dev.seabat.cop.ui.navigation.Screen
 import dev.seabat.cop.ui.theme.CopTheme
 import kotlinx.datetime.atDate
@@ -59,15 +53,18 @@ import org.koin.core.parameter.parametersOf
  * レポートの登録・編集画面
  *
  * @param reportId 編集するレポート。新しく登録するときは [Screen.ReportEdit.NEW_REPORT_ID]
+ * @param reservationId レポートの元になる予約。保存すると予約は消える。なければ null
  */
 @NavDestination(route = Screen.ReportEdit::class)
 @Composable
 fun ReportEditScreen(
     reportId: Long,
+    reservationId: Long?,
     onBackClick: () -> Unit,
     onCompleted: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: ReportEditViewModelContract = koinViewModel<ReportEditViewModel> { parametersOf(reportId) }
+    viewModel: ReportEditViewModelContract =
+        koinViewModel<ReportEditViewModel> { parametersOf(reportId, reservationId) }
 ) {
     val loadStatus by viewModel.loadStatus.collectAsStateWithLifecycle()
     val saveStatus by viewModel.saveStatus.collectAsStateWithLifecycle()
@@ -125,7 +122,13 @@ private fun ReportEditForm(
                 onDateChange = { date -> viewModel.updateForm { it.copy(dateTime = it.dateTime.time.atDate(date)) } },
                 onTimeChange = { time -> viewModel.updateForm { it.copy(dateTime = it.dateTime.date.atTime(time)) } }
             )
-            ShopAndSweetsInput(form = form, shops = shops, sweets = sweets, onFormChange = viewModel::updateForm)
+            ShopAndSweetsInput(
+                value = form.names,
+                shops = shops,
+                sweets = sweets,
+                onChange = { change -> viewModel.updateForm { it.copy(names = change(it.names)) } },
+                newSweetsHint = stringResource(Res.string.report_sweets_new_hint)
+            )
             Column {
                 Text(
                     text = stringResource(Res.string.report_rating),
@@ -164,44 +167,6 @@ private fun ReportEditForm(
     }
 }
 
-/** 店名とスイーツ名の入力。スイーツを選ぶと、店名も入る */
-@Composable
-private fun ShopAndSweetsInput(
-    form: ReportForm,
-    shops: List<Shop>,
-    sweets: List<Sweets>,
-    onFormChange: ((ReportForm) -> ReportForm) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val shopNameState = rememberSuggestTextState(form.shopName)
-    val sweetsNameState = rememberSuggestTextState(form.sweetsName)
-    val candidates = form.sweetsCandidates(sweets)
-
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier) {
-        ShopNameField(
-            shopName = form.shopName,
-            isShopSelected = form.shopId != null,
-            shops = shops,
-            onShopNameChange = { text -> onFormChange { it.withShopName(text) } },
-            onShopSelect = { shop -> onFormChange { it.withShop(shop) } },
-            state = shopNameState
-        )
-        SuggestTextField(
-            state = sweetsNameState,
-            label = stringResource(Res.string.sweets_name),
-            suggestions = candidates.map { Suggestion(id = it.id, name = it.name, detail = it.shopName) },
-            hint = if (form.isUnregisteredSweets(sweets)) stringResource(Res.string.report_sweets_new_hint) else null,
-            onValueChange = { text -> onFormChange { it.withSweetsName(text) } },
-            onSelect = { id ->
-                candidates.find { it.id == id }?.let { selected ->
-                    shopNameState.replace(selected.shopName)
-                    onFormChange { it.withSweets(selected) }
-                }
-            }
-        )
-    }
-}
-
 @NavPreview(route = Screen.ReportEdit::class, primary = true)
 @Preview
 @Composable
@@ -209,6 +174,7 @@ fun ReportEditScreenPreview() {
     CopTheme {
         ReportEditScreen(
             reportId = Screen.ReportEdit.NEW_REPORT_ID,
+            reservationId = null,
             onBackClick = {},
             onCompleted = {},
             viewModel = MockReportEditViewModel()

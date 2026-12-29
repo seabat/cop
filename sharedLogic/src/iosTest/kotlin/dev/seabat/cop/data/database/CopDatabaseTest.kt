@@ -5,6 +5,7 @@ import androidx.sqlite.SQLiteException
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import dev.seabat.cop.data.database.entity.CategoryEntity
 import dev.seabat.cop.data.database.entity.ReportEntity
+import dev.seabat.cop.data.database.entity.ReservationEntity
 import dev.seabat.cop.data.database.entity.ShopEntity
 import dev.seabat.cop.data.database.entity.SweetsEntity
 import dev.seabat.cop.domain.model.Category
@@ -190,6 +191,63 @@ class CopDatabaseTest {
             assertEquals(null, dao.findByName("タルト", null, "A"))
             assertEquals(null, dao.findByName("タルト", 99, "B"))
         }
+
+    @Test
+    fun `予約を日時の早い順に読み出し、お店とスイーツを削除しても最後の名前が残る`() =
+        runTest {
+            val shopDao = database.shopDao()
+            val sweetsDao = database.sweetsDao()
+            val dao = database.reservationDao()
+            val shopId = shopDao.insert(shop("古い店名"))
+            val sweetsId = sweetsDao.save(sweets("古い名前").copy(shopId = shopId))
+            val id = dao.save(reservation("2027-01-02T10:00").copy(shopId = shopId, sweetsId = sweetsId))
+            dao.save(reservation("2027-01-02T09:30"))
+            assertEquals(
+                listOf("2027-01-02T09:30", "2027-01-02T10:00"),
+                dao.observeAll().first().map { it.reservation.dateTime }
+            )
+
+            shopDao.update(shop("新しい店名").copy(id = shopId))
+            sweetsDao.update(sweets("新しい名前").copy(id = sweetsId, shopId = shopId))
+            val linked = dao.observeById(id).first()!!
+            assertEquals("新しい店名", linked.currentShopName)
+            assertEquals("新しい名前", linked.currentSweetsName)
+
+            shopDao.delete(shopId)
+            sweetsDao.delete(sweetsId)
+            val saved = dao.observeById(id).first()!!.reservation
+            assertEquals(null, saved.shopId)
+            assertEquals("新しい店名", saved.shopName)
+            assertEquals(null, saved.sweetsId)
+            assertEquals("新しい名前", saved.sweetsName)
+        }
+
+    @Test
+    fun `レポートの保存と予約の削除はまとめて行う`() =
+        runTest {
+            val dao = database.reservationDao()
+            val reportDao = database.reportDao()
+            val id = dao.save(reservation("2027-01-02T10:00"))
+            assertFailsWith<IllegalStateException> {
+                reportDao.saveAndDeleteReservation(report("2027-01-02T10:00").copy(id = 99), id)
+            }
+            assertEquals(1, dao.observeAll().first().size)
+
+            reportDao.saveAndDeleteReservation(report("2027-01-02T10:00"), id)
+            assertEquals(0, dao.observeAll().first().size)
+            assertEquals(1, reportDao.observeAll().first().size)
+        }
+
+    private fun reservation(dateTime: String) =
+        ReservationEntity(
+            dateTime = dateTime,
+            shopId = null,
+            shopName = "店",
+            sweetsId = null,
+            sweetsName = "タルト",
+            phoneNumber = "",
+            url = ""
+        )
 
     private fun report(dateTime: String, rating: Int = 3) =
         ReportEntity(

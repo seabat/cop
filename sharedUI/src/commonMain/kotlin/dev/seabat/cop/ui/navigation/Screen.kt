@@ -11,6 +11,21 @@ sealed interface Screen {
     data object Reservation : Screen
 
     @Serializable
+    data class ReservationDetail(
+        val reservationId: Long
+    ) : Screen
+
+    /** 予約の登録・編集。[reservationId] が [NEW_RESERVATION_ID] なら新しく登録する */
+    @Serializable
+    data class ReservationEdit(
+        val reservationId: Long = NEW_RESERVATION_ID
+    ) : Screen {
+        companion object {
+            const val NEW_RESERVATION_ID = 0L
+        }
+    }
+
+    @Serializable
     data object Sweets : Screen
 
     @Serializable
@@ -51,10 +66,15 @@ sealed interface Screen {
         val reportId: Long
     ) : Screen
 
-    /** レポートの登録・編集。[reportId] が [NEW_REPORT_ID] なら新しく登録する */
+    /**
+     * レポートの登録・編集。[reportId] が [NEW_REPORT_ID] なら新しく登録する
+     *
+     * @property reservationId レポートの元になる予約。なければ null
+     */
     @Serializable
     data class ReportEdit(
-        val reportId: Long = NEW_REPORT_ID
+        val reportId: Long = NEW_REPORT_ID,
+        val reservationId: Long? = null
     ) : Screen {
         companion object {
             const val NEW_REPORT_ID = 0L

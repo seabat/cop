@@ -9,7 +9,6 @@ import dev.seabat.cop.domain.model.Report
 import dev.seabat.cop.domain.model.RunStatus
 import dev.seabat.cop.domain.util.logd
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 class SaveReportUseCase(
@@ -18,21 +17,21 @@ class SaveReportUseCase(
     private val sweetsRepository: SweetsRepositoryContract,
     private val imageRepository: ImageRepositoryContract
 ) : SaveReportUseCaseContract {
-    override suspend operator fun invoke(report: Report, imageChange: ImageChange): RunStatus<Long> {
+    override suspend operator fun invoke(report: Report, imageChange: ImageChange, reservationId: Long?): RunStatus<Long> {
         if (report.shopName.isBlank()) return RunStatus.Error("店名を入力してください")
         if (report.sweetsName.isBlank()) return RunStatus.Error("スイーツ名を入力してください")
         if (report.rating !in RATING_RANGE) return RunStatus.Error("評価を付けてください")
         // 途中で画面を閉じても、画像だけが残る・記録だけが変わる状態にしない
-        return withContext(NonCancellable) { save(report, imageChange) }
+        return withContext(NonCancellable) { save(report, imageChange, reservationId) }
     }
 
-    private suspend fun save(report: Report, imageChange: ImageChange): RunStatus<Long> =
+    private suspend fun save(report: Report, imageChange: ImageChange, reservationId: Long?): RunStatus<Long> =
         try {
-            val linkedReport = linkSweets(linkShop(report))
+            val linkedReport = link(report)
             val oldFileName = reportRepository.findImageFileName(report.id)
             val reportId =
                 imageRepository.saveWithImage(oldFileName, imageChange) { fileName ->
-                    reportRepository.save(linkedReport, fileName)
+                    reportRepository.save(linkedReport, fileName, reservationId)
                 }
             RunStatus.Success(reportId)
         } catch (e: Exception) {
@@ -40,18 +39,16 @@ class SaveReportUseCase(
             RunStatus.Error("レポートを保存できませんでした")
         }
 
-    private suspend fun linkShop(report: Report): Report {
-        val shop =
-            report.shopId?.let { shopRepository.observeShop(it).first() }
-                ?: shopRepository.findByName(report.shopName)
-        return report.copy(shopId = shop?.id, shopName = shop?.name ?: report.shopName)
-    }
-
-    private suspend fun linkSweets(report: Report): Report {
-        val sweets =
-            report.sweetsId?.let { sweetsRepository.observeSweets(it).first() }
-                ?: sweetsRepository.findByName(report.sweetsName, report.shopId, report.shopName)
-        return report.copy(sweetsId = sweets?.id, sweetsName = sweets?.name ?: report.sweetsName)
+    private suspend fun link(report: Report): Report {
+        val shop = shopRepository.findLinkedShop(report.shopId, report.shopName)
+        val shopName = shop?.name ?: report.shopName
+        val sweets = sweetsRepository.findLinkedSweets(report.sweetsId, report.sweetsName, shop?.id, shopName)
+        return report.copy(
+            shopId = shop?.id,
+            shopName = shopName,
+            sweetsId = sweets?.id,
+            sweetsName = sweets?.name ?: report.sweetsName
+        )
     }
 
     private companion object {

@@ -8,8 +8,6 @@ import dev.seabat.cop.domain.model.Report
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
-import kotlinx.datetime.atTime
 
 class ReportRepository(
     private val reportDao: ReportDao,
@@ -22,7 +20,10 @@ class ReportRepository(
 
     override suspend fun findImageFileName(id: Long): String? = reportDao.findById(id)?.imageFileName
 
-    override suspend fun save(report: Report, imageFileName: String?): Long = reportDao.save(report.toEntity(imageFileName))
+    override suspend fun save(report: Report, imageFileName: String?, reservationId: Long?): Long {
+        val entity = report.toEntity(imageFileName)
+        return if (reservationId == null) reportDao.save(entity) else reportDao.saveAndDeleteReservation(entity, reservationId)
+    }
 
     override suspend fun delete(id: Long) {
         reportDao.deleteById(id)
@@ -54,7 +55,4 @@ class ReportRepository(
             comment = comment,
             imageFileName = imageFileName
         )
-
-    /** 文字の順で並べられるよう、秒以下を落として長さをそろえる */
-    private fun LocalDateTime.toMinuteText(): String = date.atTime(LocalTime(hour, minute)).toString()
 }

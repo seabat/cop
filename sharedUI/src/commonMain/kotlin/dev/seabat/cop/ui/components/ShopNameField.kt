@@ -24,7 +24,7 @@ fun ShopNameField(
     onShopSelect: (Shop) -> Unit,
     modifier: Modifier = Modifier,
     hint: String? = null,
-    state: SuggestTextState = rememberSuggestTextState(shopName)
+    state: FormTextState = rememberFormTextState(shopName)
 ) {
     val candidates =
         if (isShopSelected) emptyList() else shops.filter { it.name.contains(shopName.trim(), ignoreCase = true) }

@@ -3,6 +3,9 @@ package dev.seabat.cop.ui.di
 import dev.seabat.cop.ui.screens.report.detail.ReportDetailViewModel
 import dev.seabat.cop.ui.screens.report.edit.ReportEditViewModel
 import dev.seabat.cop.ui.screens.report.list.ReportListViewModel
+import dev.seabat.cop.ui.screens.reservation.detail.ReservationDetailViewModel
+import dev.seabat.cop.ui.screens.reservation.edit.ReservationEditViewModel
+import dev.seabat.cop.ui.screens.reservation.list.ReservationListViewModel
 import dev.seabat.cop.ui.screens.settings.category.CategoryListViewModel
 import dev.seabat.cop.ui.screens.shop.detail.ShopDetailViewModel
 import dev.seabat.cop.ui.screens.shop.edit.ShopEditViewModel
@@ -24,6 +27,12 @@ val viewModelModule =
         viewModel { params -> ShopEditViewModel(params.get(), get(), get(), get(), get(), get()) }
         viewModel { ReportListViewModel(get()) }
         viewModel { params -> ReportDetailViewModel(params.get(), get(), get()) }
-        viewModel { params -> ReportEditViewModel(params.get(), get(), get(), get(), get(), get(), get(), get()) }
+        // 予約の ID は null のことがあるため、順番で受け取る
+        viewModel { params ->
+            ReportEditViewModel(params[0], params[1], get(), get(), get(), get(), get(), get(), get(), get())
+        }
+        viewModel { ReservationListViewModel(get()) }
+        viewModel { params -> ReservationDetailViewModel(params.get(), get(), get()) }
+        viewModel { params -> ReservationEditViewModel(params.get(), get(), get(), get(), get(), get()) }
         viewModel { CategoryListViewModel(get(), get(), get()) }
     }

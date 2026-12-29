@@ -3,6 +3,7 @@ package dev.seabat.cop.data.database.dao
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import dev.seabat.cop.data.database.entity.ReportEntity
 import dev.seabat.cop.data.database.entity.ReportWithNames
@@ -27,6 +28,17 @@ interface ReportDao {
         if (report.id == 0L) return insert(report)
         check(update(report) == 1) { "更新するレポートがありません" }
         return report.id
+    }
+
+    @Query("DELETE FROM reservations WHERE id = :reservationId")
+    suspend fun deleteReservation(reservationId: Long)
+
+    /** 予約から書いたレポートを保存し、元の予約を削除する。片方だけが行われないよう、まとめて行う */
+    @Transaction
+    suspend fun saveAndDeleteReservation(report: ReportEntity, reservationId: Long): Long {
+        val reportId = save(report)
+        deleteReservation(reservationId)
+        return reportId
     }
 
     @Query("DELETE FROM reports WHERE id = :id")

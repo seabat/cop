@@ -10,7 +10,8 @@ interface SaveReportUseCaseContract {
      *
      * 店名とスイーツ名が登録済みのものと同じなら、そのお店・スイーツにつなぐ。未登録でも、お店とスイーツは登録しない
      *
+     * @param reservationId レポートの元になった予約。保存できたら予約を削除する。なければ null
      * @return 成功したらレポートの ID
      */
-    suspend operator fun invoke(report: Report, imageChange: ImageChange): RunStatus<Long>
+    suspend operator fun invoke(report: Report, imageChange: ImageChange, reservationId: Long? = null): RunStatus<Long>
 }

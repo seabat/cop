@@ -8,6 +8,8 @@ import dev.seabat.cop.data.repository.ImageRepository
 import dev.seabat.cop.data.repository.ImageRepositoryContract
 import dev.seabat.cop.data.repository.ReportRepository
 import dev.seabat.cop.data.repository.ReportRepositoryContract
+import dev.seabat.cop.data.repository.ReservationRepository
+import dev.seabat.cop.data.repository.ReservationRepositoryContract
 import dev.seabat.cop.data.repository.ShopRepository
 import dev.seabat.cop.data.repository.ShopRepositoryContract
 import dev.seabat.cop.data.repository.SweetsRepository
@@ -25,6 +27,7 @@ val repositoryModule =
         single<ShopRepositoryContract> { ShopRepository(get<CopDatabase>().shopDao(), get()) }
         single<SweetsRepositoryContract> { SweetsRepository(get<CopDatabase>().sweetsDao(), get()) }
         single<ReportRepositoryContract> { ReportRepository(get<CopDatabase>().reportDao(), get()) }
+        single<ReservationRepositoryContract> { ReservationRepository(get<CopDatabase>().reservationDao()) }
         single<CategoryRepositoryContract> { CategoryRepository(get<CopDatabase>().categoryDao()) }
         single<ImageRepositoryContract> { ImageRepository(get(), get(), get()) }
     }

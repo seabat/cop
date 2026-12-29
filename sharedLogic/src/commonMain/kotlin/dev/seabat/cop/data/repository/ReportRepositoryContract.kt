@@ -16,9 +16,10 @@ interface ReportRepositoryContract {
     /**
      * レポートを登録・更新する。[Report.id] が 0 なら登録する
      *
+     * @param reservationId レポートの元になった予約。保存と一緒に削除する。なければ null
      * @return レポートの ID
      */
-    suspend fun save(report: Report, imageFileName: String?): Long
+    suspend fun save(report: Report, imageFileName: String?, reservationId: Long?): Long
 
     suspend fun delete(id: Long)
 }
