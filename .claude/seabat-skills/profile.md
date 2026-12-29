@@ -92,11 +92,12 @@ check-project-rule-compliance / update-readme。いずれも `seabat-skills:` �
 ## リグレッション
 
 「リグレッションテスト」の行は `seabat-skills:feature-workflow` が読み、工程 7 を行うかを決める（行がなければ行わない）。
-**まだ行を置いていない**（確認する画面がないため）。最初の画面（お店）を作るときにテストケース集を作り、
-「リグレッションテスト」「テストケース集」の行を足す。
+ほかの行は `seabat-skills:verify-regression` が読む。
 
 | 項目 | 値 |
 |---|---|
+| リグレッションテスト | する |
+| テストケース集 | `.claude/seabat-skills/verify-regression/test-cases.md` |
 | 画面と機能の情報源 | `sharedUI/src/commonMain/kotlin/dev/seabat/cop/ui/screens/` 配下の `*Screen.kt`、各操作レシピ |
 | 再発防止チェック | `.claude/rules/regression-patterns.md` の各 `CHECK-N`（「チェック対象ファイル」に差分が当たれば専用ケースを加える） |
 

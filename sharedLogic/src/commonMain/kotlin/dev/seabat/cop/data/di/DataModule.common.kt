@@ -2,6 +2,10 @@ package dev.seabat.cop.data.di
 
 import dev.seabat.cop.data.database.CopDatabase
 import dev.seabat.cop.data.database.createCopDatabase
+import dev.seabat.cop.data.repository.ImageRepository
+import dev.seabat.cop.data.repository.ImageRepositoryContract
+import dev.seabat.cop.data.repository.ShopRepository
+import dev.seabat.cop.data.repository.ShopRepositoryContract
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
@@ -10,7 +14,11 @@ val databaseModule =
         single<CopDatabase> { createCopDatabase(get()) }
     }
 
-val repositoryModule = module {}
+val repositoryModule =
+    module {
+        single<ShopRepositoryContract> { ShopRepository(get<CopDatabase>().shopDao(), get()) }
+        single<ImageRepositoryContract> { ImageRepository(get(), get(), get()) }
+    }
 
 expect val dataSourceModule: Module
 

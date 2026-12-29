@@ -4,5 +4,7 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>お店やスイーツの記録に付ける写真を撮影するために、カメラを使います。</string>
 </dict>
 </plist>

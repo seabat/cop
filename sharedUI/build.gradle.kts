@@ -39,12 +39,15 @@ kotlin {
         }
         withHostTest {
             isIncludeAndroidResources = true
+            isReturnDefaultValues = true
         }
     }
     sourceSets {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.compose.uiTooling)
+            // 写真の選択とカメラの起動に使う
+            implementation(libs.androidx.activity.compose)
         }
         commonMain.dependencies {
             api(project(":sharedLogic"))

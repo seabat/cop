@@ -6,20 +6,24 @@ import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import dev.seabat.cop.data.database.dao.CategoryDao
+import dev.seabat.cop.data.database.dao.ShopDao
 import dev.seabat.cop.data.database.entity.CategoryEntity
+import dev.seabat.cop.data.database.entity.ShopEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 
 const val DATABASE_FILE_NAME = "cop.db"
 
 @Database(
-    entities = [CategoryEntity::class],
-    version = 1,
+    entities = [CategoryEntity::class, ShopEntity::class],
+    version = 2,
     exportSchema = false
 )
 @ConstructedBy(CopDatabaseConstructor::class)
 abstract class CopDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao
+
+    abstract fun shopDao(): ShopDao
 }
 
 @Suppress("KotlinNoActualForExpect")

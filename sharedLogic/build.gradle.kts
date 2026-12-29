@@ -23,7 +23,10 @@ kotlin {
         compilerOptions {
             jvmTarget = JvmTarget.JVM_11
         }
-        withHostTest {}
+        withHostTest {
+            // ログ出力（android.util.Log）が、端末なしのテストで例外を投げないようにする
+            isReturnDefaultValues = true
+        }
     }
     sourceSets {
         androidMain.dependencies {
@@ -51,6 +54,7 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.ktor.client.mock)
         }
     }
 }
