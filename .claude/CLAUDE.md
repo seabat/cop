@@ -1,7 +1,7 @@
 # COP プロジェクト
 
 ## 概要
-KMP（Kotlin Multiplatform）の、お店のお気に入りスイーツを記録するアプリ。Android / iOS 対応、Compose Multiplatform を使用。
+KMP（Kotlin Multiplatform）の、お店のお気に入りスイーツを記録するアプリ（表示名は「C.O.P」）。Android / iOS 対応、Compose Multiplatform を使用。
 
 **仕様・データモデル・進め方の正は `docs/plan.md`**。機能を作る前に読むこと。
 

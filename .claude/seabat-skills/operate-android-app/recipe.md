@@ -32,4 +32,4 @@ adb shell monkey -p dev.seabat.cop -c android.intent.category.LAUNCHER 1
 
 ## 画面遷移マップ
 
-まだ画面がない（起動すると中央に「COP」と表示されるだけ）。画面を作るときに追記する。
+まだ画面がない（起動すると中央に「C.O.P」と表示されるだけ）。画面を作るときに追記する。

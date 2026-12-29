@@ -1,4 +1,4 @@
-# COP
+# C.O.P
 
 お店のお気に入りスイーツを記録する Kotlin Multiplatform アプリです。Android と iOS で動作します。
 
