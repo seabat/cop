@@ -20,6 +20,7 @@ import androidx.compose.ui.text.input.KeyboardType
  * iOS で日本語の変換を確定したときに文字が消える
  *
  * @param initialValue 最初に表示する文字。表示した後に変えても反映しない
+ * @param filter 入力した文字を、使える文字だけに直す
  */
 @Composable
 fun FormTextField(
@@ -28,15 +29,16 @@ fun FormTextField(
     label: String,
     modifier: Modifier = Modifier,
     keyboardType: KeyboardType = KeyboardType.Text,
-    isSingleLine: Boolean = true
+    isSingleLine: Boolean = true,
+    filter: (String) -> String = { it }
 ) {
     var value by remember { mutableStateOf(initialValue) }
 
     OutlinedTextField(
         value = value,
         onValueChange = {
-            value = it
-            onValueChange(it)
+            value = filter(it)
+            onValueChange(value)
         },
         label = { Text(label) },
         singleLine = isSingleLine,

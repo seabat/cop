@@ -17,6 +17,8 @@ class ShopRepository(
 
     override suspend fun findImageFileName(id: Long): String? = shopDao.findById(id)?.imageFileName
 
+    override suspend fun findByName(name: String): Shop? = shopDao.findByName(name)?.toDomainModel()
+
     override suspend fun save(shop: Shop, imageFileName: String?): Long {
         val entity = shop.toEntity(imageFileName)
         if (shop.id == 0L) return shopDao.insert(entity)
@@ -25,7 +27,7 @@ class ShopRepository(
     }
 
     override suspend fun delete(id: Long) {
-        shopDao.deleteById(id)
+        shopDao.delete(id)
     }
 
     private fun ShopEntity.toDomainModel() =

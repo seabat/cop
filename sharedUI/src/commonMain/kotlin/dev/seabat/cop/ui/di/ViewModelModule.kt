@@ -1,15 +1,23 @@
 package dev.seabat.cop.ui.di
 
+import dev.seabat.cop.ui.screens.settings.category.CategoryListViewModel
 import dev.seabat.cop.ui.screens.shop.detail.ShopDetailViewModel
 import dev.seabat.cop.ui.screens.shop.edit.ShopEditViewModel
 import dev.seabat.cop.ui.screens.shop.list.ShopListViewModel
+import dev.seabat.cop.ui.screens.sweets.detail.SweetsDetailViewModel
+import dev.seabat.cop.ui.screens.sweets.edit.SweetsEditViewModel
+import dev.seabat.cop.ui.screens.sweets.list.SweetsListViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val viewModelModule =
     module {
+        viewModel { SweetsListViewModel(get(), get(), get()) }
+        // スイーツとお店の ID は画面から渡す
+        viewModel { params -> SweetsDetailViewModel(params.get(), get(), get(), get()) }
+        viewModel { params -> SweetsEditViewModel(params.get(), get(), get(), get(), get(), get(), get(), get()) }
         viewModel { ShopListViewModel(get()) }
-        // お店の ID は画面から渡す
         viewModel { params -> ShopDetailViewModel(params.get(), get(), get()) }
         viewModel { params -> ShopEditViewModel(params.get(), get(), get(), get(), get(), get()) }
+        viewModel { CategoryListViewModel(get(), get(), get()) }
     }

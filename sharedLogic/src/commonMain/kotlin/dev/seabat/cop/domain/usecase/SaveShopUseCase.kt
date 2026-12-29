@@ -19,32 +19,16 @@ class SaveShopUseCase(
         return withContext(NonCancellable) { save(shop, imageChange) }
     }
 
-    private suspend fun save(shop: Shop, imageChange: ImageChange): RunStatus<Long> {
-        var newFileName: String? = null
-        return try {
-            val oldFileName = if (shop.id == 0L) null else shopRepository.findImageFileName(shop.id)
-            val fileName =
-                when (imageChange) {
-                    ImageChange.Keep -> oldFileName
-                    ImageChange.Remove -> null
-                    is ImageChange.Replace -> imageRepository.save(imageChange.imageBytes).also { newFileName = it }
+    private suspend fun save(shop: Shop, imageChange: ImageChange): RunStatus<Long> =
+        try {
+            val oldFileName = shopRepository.findImageFileName(shop.id)
+            val shopId =
+                imageRepository.saveWithImage(oldFileName, imageChange) { fileName ->
+                    shopRepository.save(shop, fileName)
                 }
-            val shopId = shopRepository.save(shop, fileName)
-            if (oldFileName != null && oldFileName != fileName) deleteImage(oldFileName)
             RunStatus.Success(shopId)
         } catch (e: Exception) {
             logd(message = "お店を保存できませんでした: ${e.message}")
-            newFileName?.let { deleteImage(it) }
             RunStatus.Error("お店を保存できませんでした")
         }
-    }
-
-    /** 不要になった画像を消す。失敗しても記録は正しいため、保存は成功として扱う */
-    private suspend fun deleteImage(fileName: String) {
-        try {
-            imageRepository.delete(fileName)
-        } catch (e: Exception) {
-            logd(message = "画像を削除できませんでした: ${e.message}")
-        }
-    }
 }
