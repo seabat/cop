@@ -2,7 +2,7 @@ package dev.seabat.cop.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// ライト。メインはいちごピンク、サブはチョコレートブラウン、背景はクリーム
+// ライト。メインはいちごピンク、サブはチョコレートブラウン、背景は白、タブバーなどの面はクリーム
 internal val primaryLight = Color(0xFFB4224F)
 internal val onPrimaryLight = Color(0xFFFFFFFF)
 internal val primaryContainerLight = Color(0xFFFFD9E1)
@@ -19,9 +19,9 @@ internal val errorLight = Color(0xFFBA1A1A)
 internal val onErrorLight = Color(0xFFFFFFFF)
 internal val errorContainerLight = Color(0xFFFFDAD6)
 internal val onErrorContainerLight = Color(0xFF410002)
-internal val backgroundLight = Color(0xFFFFF8EC)
+internal val backgroundLight = Color(0xFFFFFFFF)
 internal val onBackgroundLight = Color(0xFF2B1B12)
-internal val surfaceLight = Color(0xFFFFF8EC)
+internal val surfaceLight = Color(0xFFFFFFFF)
 internal val onSurfaceLight = Color(0xFF2B1B12)
 internal val surfaceVariantLight = Color(0xFFF3E3D3)
 internal val onSurfaceVariantLight = Color(0xFF54433A)
@@ -32,7 +32,7 @@ internal val inverseSurfaceLight = Color(0xFF3B2A20)
 internal val inverseOnSurfaceLight = Color(0xFFFFEDDF)
 internal val inversePrimaryLight = Color(0xFFFFB1C4)
 internal val surfaceDimLight = Color(0xFFE6D8C8)
-internal val surfaceBrightLight = Color(0xFFFFF8EC)
+internal val surfaceBrightLight = Color(0xFFFFFFFF)
 internal val surfaceContainerLowestLight = Color(0xFFFFFFFF)
 internal val surfaceContainerLowLight = Color(0xFFFFF2E2)
 internal val surfaceContainerLight = Color(0xFFFBECDB)
