@@ -47,6 +47,21 @@ sealed interface Screen {
     data object Report : Screen
 
     @Serializable
+    data class ReportDetail(
+        val reportId: Long
+    ) : Screen
+
+    /** レポートの登録・編集。[reportId] が [NEW_REPORT_ID] なら新しく登録する */
+    @Serializable
+    data class ReportEdit(
+        val reportId: Long = NEW_REPORT_ID
+    ) : Screen {
+        companion object {
+            const val NEW_REPORT_ID = 0L
+        }
+    }
+
+    @Serializable
     data object Settings : Screen
 
     /** 種類の管理 */

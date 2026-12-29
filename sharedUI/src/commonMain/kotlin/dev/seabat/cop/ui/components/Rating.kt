@@ -74,9 +74,18 @@ fun AverageRating(rating: Double?, modifier: Modifier = Modifier) {
     }
 }
 
-/** 評価の入力。選んでいる星をもう一度押すと未評価に戻る */
+/**
+ * 評価の入力
+ *
+ * @param isClearable 選んでいる星をもう一度押すと、未評価に戻せるか。評価が必須なら false にする
+ */
 @Composable
-fun RatingInput(rating: Int?, onRatingChange: (Int?) -> Unit, modifier: Modifier = Modifier) {
+fun RatingInput(
+    rating: Int?,
+    onRatingChange: (Int?) -> Unit,
+    modifier: Modifier = Modifier,
+    isClearable: Boolean = true
+) {
     Column(modifier = modifier) {
         Row(modifier = Modifier.selectableGroup()) {
             for (value in 1..MAX_RATING) {
@@ -87,7 +96,7 @@ fun RatingInput(rating: Int?, onRatingChange: (Int?) -> Unit, modifier: Modifier
                             .size(48.dp)
                             .clip(CircleShape)
                             .selectable(selected = value == rating, role = Role.RadioButton) {
-                                onRatingChange(if (value == rating) null else value)
+                                onRatingChange(if (isClearable && value == rating) null else value)
                             }.semantics { contentDescription = description },
                     contentAlignment = Alignment.Center
                 ) {
@@ -95,7 +104,7 @@ fun RatingInput(rating: Int?, onRatingChange: (Int?) -> Unit, modifier: Modifier
                 }
             }
         }
-        if (rating != null) {
+        if (isClearable && rating != null) {
             Text(
                 text = stringResource(Res.string.rating_clear_hint),
                 style = MaterialTheme.typography.bodySmall,

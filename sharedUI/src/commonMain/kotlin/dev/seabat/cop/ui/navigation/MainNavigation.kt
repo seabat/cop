@@ -22,7 +22,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import dev.seabat.cop.ui.components.AppTabBar
 import dev.seabat.cop.ui.screens.home.HomeScreen
-import dev.seabat.cop.ui.screens.report.ReportScreen
+import dev.seabat.cop.ui.screens.report.detail.ReportDetailScreen
+import dev.seabat.cop.ui.screens.report.edit.ReportEditScreen
+import dev.seabat.cop.ui.screens.report.list.ReportScreen
 import dev.seabat.cop.ui.screens.reservation.ReservationScreen
 import dev.seabat.cop.ui.screens.settings.SettingsScreen
 import dev.seabat.cop.ui.screens.settings.category.CategoryListScreen
@@ -108,7 +110,36 @@ fun MainNavigation(modifier: Modifier = Modifier) {
                     onCompleted = { navController.popBackStack<Screen.ShopEdit>(inclusive = true) }
                 )
             }
-            composable<Screen.Report> { ReportScreen() }
+            composable<Screen.Report> {
+                ReportScreen(
+                    goToDetail = { reportId ->
+                        navController.navigate(Screen.ReportDetail(reportId)) { launchSingleTop = true }
+                    },
+                    goToAdd = dropUnlessResumed { navController.navigate(Screen.ReportEdit()) }
+                )
+            }
+            composable<Screen.ReportDetail> { entry ->
+                val reportId = entry.toRoute<Screen.ReportDetail>().reportId
+                ReportDetailScreen(
+                    reportId = reportId,
+                    onBackClick = dropUnlessResumed { navController.popBackStack() },
+                    onDeleted = { navController.popBackStack<Screen.ReportDetail>(inclusive = true) },
+                    goToEdit = dropUnlessResumed { navController.navigate(Screen.ReportEdit(reportId)) },
+                    goToSweetsDetail = { sweetsId ->
+                        navController.navigate(Screen.SweetsDetail(sweetsId)) { launchSingleTop = true }
+                    },
+                    goToShopDetail = { shopId ->
+                        navController.navigate(Screen.ShopDetail(shopId)) { launchSingleTop = true }
+                    }
+                )
+            }
+            composable<Screen.ReportEdit> { entry ->
+                ReportEditScreen(
+                    reportId = entry.toRoute<Screen.ReportEdit>().reportId,
+                    onBackClick = dropUnlessResumed { navController.popBackStack() },
+                    onCompleted = { navController.popBackStack<Screen.ReportEdit>(inclusive = true) }
+                )
+            }
             composable<Screen.Settings> {
                 SettingsScreen(
                     onBackClick = dropUnlessResumed { navController.popBackStack() },
