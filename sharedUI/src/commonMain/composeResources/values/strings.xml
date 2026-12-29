@@ -1,3 +1,20 @@
 <resources>
     <string name="app_name">C.O.P</string>
+
+    <!-- 共通 -->
+    <string name="back">戻る</string>
+
+    <!-- 画面名（タブの名前を兼ねる） -->
+    <string name="screen_home_title">ホーム</string>
+    <string name="screen_reservation_title">予約</string>
+    <string name="screen_sweets_title">スイーツ</string>
+    <string name="screen_report_title">レポート</string>
+    <string name="screen_settings_title">設定</string>
+
+    <!-- 空状態 -->
+    <string name="home_empty">まだ記録がありません</string>
+    <string name="reservation_empty">まだ予約がありません</string>
+    <string name="sweets_empty">まだスイーツがありません</string>
+    <string name="report_empty">まだレポートがありません</string>
+    <string name="settings_empty">設定できる項目はまだありません</string>
 </resources>
