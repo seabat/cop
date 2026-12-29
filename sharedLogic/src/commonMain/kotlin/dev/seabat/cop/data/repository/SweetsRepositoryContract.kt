@@ -23,5 +23,13 @@ interface SweetsRepositoryContract {
 
     suspend fun setFavorite(id: Long, isFavorite: Boolean)
 
+    /** 削除する。そのスイーツのレポートは、スイーツ名を残してスイーツだけを外す */
     suspend fun delete(id: Long)
+
+    /**
+     * 同じお店の、同じ名前のスイーツを探す。違うお店の同じ名前のスイーツ（ショートケーキなど）は対象にしない
+     *
+     * @param shopId null なら、お店につながっていないスイーツを [shopName] で探す
+     */
+    suspend fun findByName(name: String, shopId: Long?, shopName: String): Sweets?
 }

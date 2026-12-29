@@ -34,6 +34,7 @@ import cop.sharedui.generated.resources.sweets_edit_title
 import cop.sharedui.generated.resources.sweets_memo
 import cop.sharedui.generated.resources.sweets_name
 import cop.sharedui.generated.resources.sweets_price
+import cop.sharedui.generated.resources.sweets_shop_new_hint
 import cop.sharedui.generated.resources.sweets_size
 import cop.sharedui.generated.resources.sweets_url
 import dev.seabat.cop.domain.model.Category
@@ -43,6 +44,7 @@ import dev.seabat.cop.ui.components.AppProgress
 import dev.seabat.cop.ui.components.EmptyState
 import dev.seabat.cop.ui.components.FormTextField
 import dev.seabat.cop.ui.components.ImageInput
+import dev.seabat.cop.ui.components.ShopNameField
 import dev.seabat.cop.ui.navigation.Screen
 import dev.seabat.cop.ui.theme.CopTheme
 import dev.seabat.cop.ui.util.toPriceInput
@@ -122,10 +124,10 @@ private fun SweetsEditForm(
             ShopNameField(
                 shopName = form.shopName,
                 isShopSelected = form.shopId != null,
-                isNewShop = form.registersShop(shops),
                 shops = shops,
                 onShopNameChange = { text -> viewModel.updateForm { it.copy(shopId = null, shopName = text) } },
-                onShopSelect = { shop -> viewModel.updateForm { it.copy(shopId = shop.id, shopName = shop.name) } }
+                onShopSelect = { shop -> viewModel.updateForm { it.copy(shopId = shop.id, shopName = shop.name) } },
+                hint = if (form.registersShop(shops)) stringResource(Res.string.sweets_shop_new_hint) else null
             )
             CategoryInput(
                 categories = categories,

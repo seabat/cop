@@ -11,7 +11,8 @@ import dev.seabat.cop.data.database.entity.SweetsWithNames
 import kotlinx.coroutines.flow.Flow
 
 private const val SELECT_WITH_NAMES =
-    "SELECT sweets.*, shops.name AS currentShopName, categories.name AS categoryName FROM sweets " +
+    "SELECT sweets.*, shops.name AS currentShopName, categories.name AS categoryName, " +
+        "(SELECT AVG(reports.rating) FROM reports WHERE reports.sweetsId = sweets.id) AS averageRating FROM sweets " +
         "LEFT JOIN shops ON shops.id = sweets.shopId " +
         "LEFT JOIN categories ON categories.id = sweets.categoryId"
 
@@ -42,6 +43,27 @@ interface SweetsDao {
 
     @Query("DELETE FROM sweets WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    /** スイーツにつながっているレポートから、スイーツを外す。スイーツ名は最新のものを残す */
+    @Query(
+        "UPDATE reports SET sweetsName = COALESCE((SELECT name FROM sweets WHERE id = :sweetsId), sweetsName), " +
+            "sweetsId = NULL WHERE sweetsId = :sweetsId"
+    )
+    suspend fun detachReports(sweetsId: Long)
+
+    /** スイーツを削除する。そのスイーツのレポートは、スイーツ名を残してスイーツだけを外す */
+    @Transaction
+    suspend fun delete(id: Long) {
+        detachReports(id)
+        deleteById(id)
+    }
+
+    /** 同じお店の、同じ名前のスイーツを探す。[shopId] が null なら、お店につながっていないものを店名で探す */
+    @Query(
+        "SELECT * FROM sweets WHERE name = :name AND shopId IS :shopId AND (shopId IS NOT NULL OR shopName = :shopName) " +
+            "ORDER BY id LIMIT 1"
+    )
+    suspend fun findByName(name: String, shopId: Long?, shopName: String): SweetsEntity?
 
     @Query("SELECT * FROM sweets WHERE id = :id")
     suspend fun findById(id: Long): SweetsEntity?

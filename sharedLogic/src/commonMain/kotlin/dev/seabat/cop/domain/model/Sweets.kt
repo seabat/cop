@@ -11,7 +11,7 @@ package dev.seabat.cop.domain.model
  * @property price 値段（円）
  * @property categoryName 種類の名前。読み出したときだけ値が入り、保存時には使わない
  * @property isFavorite お気に入りか。保存時には使わない（お気に入りの切り替えだけで変わる）
- * @property rating レポートの評価の平均。レポートがなければ null。レポートの機能ができるまでは常に null
+ * @property rating レポートの評価の平均。レポートがなければ null。読み出したときだけ値が入り、保存時には使わない
  */
 data class Sweets(
     val id: Long = 0,

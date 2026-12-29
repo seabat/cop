@@ -23,6 +23,25 @@
     <string name="delete">削除</string>
     <string name="edit">編集</string>
     <string name="save">保存</string>
+    <string name="ok">OK</string>
+    <!-- 候補の「店名（地域）」など -->
+    <string name="suggestion_with_detail">%1$s（%2$s）</string>
+
+    <!-- 日時 -->
+    <string name="date_change">日付を変更</string>
+    <string name="time_change">時刻を変更</string>
+    <string name="time_select">時刻の選択</string>
+    <string name="date_value">%1$d年%2$d月%3$d日（%4$s）</string>
+    <string name="date_time_value">%1$s %2$s</string>
+    <string-array name="day_of_week">
+        <item>月</item>
+        <item>火</item>
+        <item>水</item>
+        <item>木</item>
+        <item>金</item>
+        <item>土</item>
+        <item>日</item>
+    </string-array>
 
     <!-- スイーツ画面の切り替え -->
     <string name="segment_sweets">スイーツ</string>
@@ -72,6 +91,19 @@
     <string name="sweets_favorite">お気に入り</string>
     <string name="sweets_delete_title">スイーツを削除しますか？</string>
     <string name="sweets_delete_message">この操作は取り消せません。</string>
+
+    <!-- レポート -->
+    <string name="report_add">レポートを書く</string>
+    <string name="report_detail_title">レポート</string>
+    <string name="report_add_title">レポートの登録</string>
+    <string name="report_edit_title">レポートの編集</string>
+    <string name="report_date_time">食べた日時</string>
+    <string name="report_rating">評価（必須）</string>
+    <string name="report_comment">感想</string>
+    <string name="report_sweets">スイーツ</string>
+    <string name="report_sweets_new_hint">未登録のスイーツです。登録済みのスイーツを選ぶと、評価の平均に入ります</string>
+    <string name="report_delete_title">レポートを削除しますか？</string>
+    <string name="report_delete_message">この操作は取り消せません。</string>
 
     <!-- 設定 -->
     <string name="settings_category">種類の管理</string>

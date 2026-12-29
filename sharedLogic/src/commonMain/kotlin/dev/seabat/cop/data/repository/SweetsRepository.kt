@@ -7,6 +7,7 @@ import dev.seabat.cop.data.database.entity.SweetsWithNames
 import dev.seabat.cop.data.datasource.ImageStorageDataSourceContract
 import dev.seabat.cop.domain.model.Sweets
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 class SweetsRepository(
@@ -36,8 +37,11 @@ class SweetsRepository(
     }
 
     override suspend fun delete(id: Long) {
-        sweetsDao.deleteById(id)
+        sweetsDao.delete(id)
     }
+
+    override suspend fun findByName(name: String, shopId: Long?, shopName: String): Sweets? =
+        sweetsDao.findByName(name, shopId, shopName)?.let { sweetsDao.observeById(it.id).first()?.toDomainModel() }
 
     private fun newShop(name: String) =
         ShopEntity(
@@ -66,7 +70,8 @@ class SweetsRepository(
             size = sweets.size,
             categoryId = sweets.categoryId,
             categoryName = categoryName.orEmpty(),
-            isFavorite = sweets.isFavorite
+            isFavorite = sweets.isFavorite,
+            rating = averageRating
         )
 
     private fun Sweets.toEntity(imageFileName: String?, isFavorite: Boolean) =

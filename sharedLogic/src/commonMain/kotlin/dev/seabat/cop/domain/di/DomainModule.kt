@@ -4,6 +4,8 @@ import dev.seabat.cop.domain.usecase.ConvertImageUseCase
 import dev.seabat.cop.domain.usecase.ConvertImageUseCaseContract
 import dev.seabat.cop.domain.usecase.DeleteCategoryUseCase
 import dev.seabat.cop.domain.usecase.DeleteCategoryUseCaseContract
+import dev.seabat.cop.domain.usecase.DeleteReportUseCase
+import dev.seabat.cop.domain.usecase.DeleteReportUseCaseContract
 import dev.seabat.cop.domain.usecase.DeleteShopUseCase
 import dev.seabat.cop.domain.usecase.DeleteShopUseCaseContract
 import dev.seabat.cop.domain.usecase.DeleteSweetsUseCase
@@ -12,6 +14,10 @@ import dev.seabat.cop.domain.usecase.DownloadImageUseCase
 import dev.seabat.cop.domain.usecase.DownloadImageUseCaseContract
 import dev.seabat.cop.domain.usecase.ObserveCategoriesUseCase
 import dev.seabat.cop.domain.usecase.ObserveCategoriesUseCaseContract
+import dev.seabat.cop.domain.usecase.ObserveReportUseCase
+import dev.seabat.cop.domain.usecase.ObserveReportUseCaseContract
+import dev.seabat.cop.domain.usecase.ObserveReportsUseCase
+import dev.seabat.cop.domain.usecase.ObserveReportsUseCaseContract
 import dev.seabat.cop.domain.usecase.ObserveShopUseCase
 import dev.seabat.cop.domain.usecase.ObserveShopUseCaseContract
 import dev.seabat.cop.domain.usecase.ObserveShopsUseCase
@@ -22,6 +28,8 @@ import dev.seabat.cop.domain.usecase.ObserveSweetsUseCase
 import dev.seabat.cop.domain.usecase.ObserveSweetsUseCaseContract
 import dev.seabat.cop.domain.usecase.SaveCategoryUseCase
 import dev.seabat.cop.domain.usecase.SaveCategoryUseCaseContract
+import dev.seabat.cop.domain.usecase.SaveReportUseCase
+import dev.seabat.cop.domain.usecase.SaveReportUseCaseContract
 import dev.seabat.cop.domain.usecase.SaveShopUseCase
 import dev.seabat.cop.domain.usecase.SaveShopUseCaseContract
 import dev.seabat.cop.domain.usecase.SaveSweetsUseCase
@@ -41,6 +49,10 @@ val useCaseModule =
         single<SaveSweetsUseCaseContract> { SaveSweetsUseCase(get(), get(), get()) }
         single<DeleteSweetsUseCaseContract> { DeleteSweetsUseCase(get(), get()) }
         single<SetSweetsFavoriteUseCaseContract> { SetSweetsFavoriteUseCase(get()) }
+        single<ObserveReportsUseCaseContract> { ObserveReportsUseCase(get()) }
+        single<ObserveReportUseCaseContract> { ObserveReportUseCase(get()) }
+        single<SaveReportUseCaseContract> { SaveReportUseCase(get(), get(), get(), get()) }
+        single<DeleteReportUseCaseContract> { DeleteReportUseCase(get(), get()) }
         single<ObserveCategoriesUseCaseContract> { ObserveCategoriesUseCase(get()) }
         single<SaveCategoryUseCaseContract> { SaveCategoryUseCase(get()) }
         single<DeleteCategoryUseCaseContract> { DeleteCategoryUseCase(get()) }

@@ -2,13 +2,11 @@ package dev.seabat.cop.ui.screens.sweets.detail
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -55,6 +53,7 @@ import dev.seabat.cop.ui.components.AppBar
 import dev.seabat.cop.ui.components.AppProgress
 import dev.seabat.cop.ui.components.AverageRating
 import dev.seabat.cop.ui.components.ConfirmDialog
+import dev.seabat.cop.ui.components.DetailItem
 import dev.seabat.cop.ui.components.EmptyState
 import dev.seabat.cop.ui.components.ExternalLinkRow
 import dev.seabat.cop.ui.components.FavoriteButton
@@ -199,22 +198,6 @@ private fun SweetsDetail(sweets: Sweets, goToShopDetail: (Long) -> Unit, modifie
         if (sweets.memo.isNotEmpty()) {
             MemoSection(label = stringResource(Res.string.sweets_memo), memo = sweets.memo)
         }
-    }
-}
-
-@Composable
-private fun DetailItem(label: String, value: String, modifier: Modifier = Modifier) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = modifier.semantics(mergeDescendants = true) {}
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.widthIn(min = 72.dp)
-        )
-        Text(text = value, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

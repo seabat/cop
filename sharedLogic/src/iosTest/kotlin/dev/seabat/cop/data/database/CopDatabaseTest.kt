@@ -4,10 +4,13 @@ import androidx.room.Room
 import androidx.sqlite.SQLiteException
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import dev.seabat.cop.data.database.entity.CategoryEntity
+import dev.seabat.cop.data.database.entity.ReportEntity
 import dev.seabat.cop.data.database.entity.ShopEntity
 import dev.seabat.cop.data.database.entity.SweetsEntity
 import dev.seabat.cop.domain.model.Category
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -117,6 +120,88 @@ class CopDatabaseTest {
             assertEquals(null, dao.findById(id))
             assertEquals(0, dao.update(shop("Cherry").copy(id = id)))
         }
+
+    @Test
+    fun `スイーツの評価はレポートの平均になり、レポートが変わると流し直す`() =
+        runTest {
+            val reportDao = database.reportDao()
+            val sweetsDao = database.sweetsDao()
+            val id = sweetsDao.save(sweets("タルト"))
+            val ratings = Channel<Double?>(Channel.UNLIMITED)
+            val job = launch { sweetsDao.observeById(id).collect { ratings.send(it?.averageRating) } }
+            assertEquals(null, ratings.receive())
+
+            reportDao.save(report("2026-01-01T10:00", rating = 5).copy(sweetsId = id))
+            assertEquals(5.0, ratings.receive())
+            val second = reportDao.save(report("2026-01-02T10:00", rating = 2).copy(sweetsId = id))
+            assertEquals(3.5, ratings.receive())
+            reportDao.deleteById(second)
+            assertEquals(5.0, ratings.receive())
+            job.cancel()
+        }
+
+    @Test
+    fun `レポートを食べた日時の新しい順に読み出す`() =
+        runTest {
+            val dao = database.reportDao()
+            dao.save(report("2026-01-02T09:30"))
+            dao.save(report("2026-12-01T09:00"))
+            dao.save(report("2026-01-02T10:00"))
+            assertEquals(
+                listOf("2026-12-01T09:00", "2026-01-02T10:00", "2026-01-02T09:30"),
+                dao.observeAll().first().map { it.report.dateTime }
+            )
+        }
+
+    @Test
+    fun `お店とスイーツを削除してもレポートに最後の名前が残る`() =
+        runTest {
+            val shopDao = database.shopDao()
+            val sweetsDao = database.sweetsDao()
+            val shopId = shopDao.insert(shop("古い店名"))
+            val sweetsId = sweetsDao.save(sweets("古い名前").copy(shopId = shopId, imageFileName = "a.jpg"))
+            val id = database.reportDao().save(report("2026-01-01T10:00").copy(shopId = shopId, sweetsId = sweetsId))
+
+            shopDao.update(shop("新しい店名").copy(id = shopId))
+            sweetsDao.update(sweets("新しい名前").copy(id = sweetsId, shopId = shopId, imageFileName = "a.jpg"))
+            val linked = database.reportDao().observeById(id).first()!!
+            assertEquals("新しい店名", linked.currentShopName)
+            assertEquals("新しい名前", linked.currentSweetsName)
+            assertEquals("a.jpg", linked.sweetsImageFileName)
+
+            shopDao.delete(shopId)
+            sweetsDao.delete(sweetsId)
+            val saved = database.reportDao().observeById(id).first()!!
+            assertEquals(null, saved.report.shopId)
+            assertEquals("新しい店名", saved.report.shopName)
+            assertEquals(null, saved.report.sweetsId)
+            assertEquals("新しい名前", saved.report.sweetsName)
+        }
+
+    @Test
+    fun `同じ名前のスイーツは同じお店のものだけを見つける`() =
+        runTest {
+            val shopId = database.shopDao().insert(shop("A"))
+            val dao = database.sweetsDao()
+            dao.save(sweets("タルト").copy(shopName = "B"))
+            val id = dao.save(sweets("タルト").copy(shopId = shopId, shopName = "A"))
+            assertEquals(id, dao.findByName("タルト", shopId, "A")?.id)
+            assertEquals("B", dao.findByName("タルト", null, "B")?.shopName)
+            assertEquals(null, dao.findByName("タルト", null, "A"))
+            assertEquals(null, dao.findByName("タルト", 99, "B"))
+        }
+
+    private fun report(dateTime: String, rating: Int = 3) =
+        ReportEntity(
+            dateTime = dateTime,
+            shopId = null,
+            shopName = "店",
+            sweetsId = null,
+            sweetsName = "タルト",
+            rating = rating,
+            comment = "",
+            imageFileName = null
+        )
 
     private fun sweets(name: String) =
         SweetsEntity(
