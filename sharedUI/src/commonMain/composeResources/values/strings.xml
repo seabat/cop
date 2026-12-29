@@ -17,4 +17,54 @@
     <string name="sweets_empty">まだスイーツがありません</string>
     <string name="report_empty">まだレポートがありません</string>
     <string name="settings_empty">設定できる項目はまだありません</string>
+
+    <!-- 共通の操作 -->
+    <string name="cancel">キャンセル</string>
+    <string name="close">閉じる</string>
+    <string name="delete">削除</string>
+    <string name="edit">編集</string>
+    <string name="save">保存</string>
+
+    <!-- スイーツ画面の切り替え -->
+    <string name="segment_sweets">スイーツ</string>
+    <string name="segment_shop">お店</string>
+
+    <!-- お店 -->
+    <string name="shop_empty">まだお店がありません</string>
+    <string name="shop_add">お店を登録</string>
+    <string name="shop_detail_title">お店</string>
+    <string name="shop_add_title">お店の登録</string>
+    <string name="shop_edit_title">お店の編集</string>
+    <string name="shop_name">店名（必須）</string>
+    <string name="shop_area">地域</string>
+    <string name="shop_phone">電話番号</string>
+    <string name="shop_url">お店の URL</string>
+    <string name="shop_map_url">Google Map の URL</string>
+    <string name="shop_rating">評価</string>
+    <string name="shop_memo">メモ</string>
+    <string name="shop_call">電話をかける</string>
+    <string name="shop_open_url">お店のページを開く</string>
+    <string name="shop_open_map">地図を開く</string>
+    <string name="shop_delete_title">お店を削除しますか？</string>
+    <string name="shop_delete_message">この操作は取り消せません。</string>
+    <string name="open_failed">開けませんでした。登録した内容を確認してください。</string>
+
+    <!-- 評価 -->
+    <string name="rating_none">評価なし</string>
+    <string name="rating_value">評価 %1$d</string>
+    <string name="rating_clear_hint">同じ星をもう一度押すと、評価を取り消せます</string>
+
+    <!-- 画像 -->
+    <string name="image_description">画像</string>
+    <string name="image_none">画像なし</string>
+    <string name="image_pick">写真</string>
+    <string name="image_camera">カメラ</string>
+    <string name="image_url">URL</string>
+    <string name="image_remove">画像を外す</string>
+    <string name="image_url_title">URL から画像を取り込む</string>
+    <string name="image_url_label">画像の URL</string>
+    <string name="image_import">取り込む</string>
+    <string name="image_error_read">写真を読み込めませんでした</string>
+    <string name="camera_error_permission">カメラが許可されていません。設定アプリで許可してください</string>
+    <string name="camera_error_unavailable">カメラを使えません</string>
 </resources>
