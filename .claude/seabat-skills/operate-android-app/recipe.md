@@ -24,6 +24,10 @@ adb shell monkey -p dev.seabat.cop -c android.intent.category.LAUNCHER 1
 
 - パッケージ名（applicationId）: `dev.seabat.cop`
 - iOS の `xcodebuild` は内部で Gradle を呼ぶため、同時に Gradle を動かさない
+- **`Pixel_9` にパターンロックがかかっていると操作できない**（2026-12-29 に発生）。`dumpsys lock_settings` の
+  `CredentialType` が `NONE` 以外なら、エージェントは解除せずユーザーに確認する。ロック中に再起動すると、解除するまで
+  アプリが見えず `Activity class ... does not exist` になる
+- 起動が遅いときは `emulator -avd <名前> -gpu host` で起動する（ソフトウェア描画だと起動に約160秒かかった）
 - 日本語は `adb shell input text` で入力できない。テストの入力値は ASCII に置き換える
 
 ## 画面遷移マップ
