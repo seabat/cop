@@ -5,13 +5,56 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+
+/** [FormTextField] の文字を、候補を選んだときなどに外から差し替えるための状態 */
+@Stable
+class FormTextState(
+    initialText: String
+) {
+    internal var initialText by mutableStateOf(initialText)
+        private set
+    internal var version by mutableIntStateOf(0)
+        private set
+
+    // 入力欄の文字は入力欄自身が持つため、入力欄を作り直して文字を入れる
+    fun replace(text: String) {
+        initialText = text
+        version++
+    }
+}
+
+@Composable
+fun rememberFormTextState(initialText: String): FormTextState = remember { FormTextState(initialText) }
+
+/** 登録画面の文字の入力欄。文字を [state] から差し替えられる */
+@Composable
+fun FormTextField(
+    state: FormTextState,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    keyboardType: KeyboardType = KeyboardType.Text
+) {
+    key(state.version) {
+        FormTextField(
+            initialValue = state.initialText,
+            onValueChange = onValueChange,
+            label = label,
+            modifier = modifier,
+            keyboardType = keyboardType
+        )
+    }
+}
 
 /**
  * 登録画面の文字の入力欄

@@ -13,10 +13,7 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -27,26 +24,6 @@ import androidx.compose.ui.unit.dp
 import cop.sharedui.generated.resources.Res
 import cop.sharedui.generated.resources.suggestion_with_detail
 import org.jetbrains.compose.resources.stringResource
-
-/** [SuggestTextField] の文字を、候補を選んだときなどに外から差し替えるための状態 */
-@Stable
-class SuggestTextState(
-    initialText: String
-) {
-    internal var initialText by mutableStateOf(initialText)
-        private set
-    internal var version by mutableIntStateOf(0)
-        private set
-
-    // 入力欄の文字は入力欄自身が持つため、入力欄を作り直して文字を入れる
-    fun replace(text: String) {
-        initialText = text
-        version++
-    }
-}
-
-@Composable
-fun rememberSuggestTextState(initialText: String): SuggestTextState = remember { SuggestTextState(initialText) }
 
 /**
  * 候補
@@ -67,7 +44,7 @@ data class Suggestion(
  */
 @Composable
 fun SuggestTextField(
-    state: SuggestTextState,
+    state: FormTextState,
     label: String,
     suggestions: List<Suggestion>,
     hint: String?,
@@ -89,9 +66,7 @@ fun SuggestTextField(
                 .bringIntoViewRequester(bringIntoViewRequester)
                 .onFocusChanged { isFocused = it.hasFocus }
     ) {
-        key(state.version) {
-            FormTextField(initialValue = state.initialText, onValueChange = onValueChange, label = label)
-        }
+        FormTextField(state = state, onValueChange = onValueChange, label = label)
         if (suggestions.isNotEmpty()) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(items = suggestions, key = { it.id }) { suggestion ->

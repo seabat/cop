@@ -16,7 +16,7 @@ interface ReportEditViewModelContract {
     /** 登録済みのスイーツ。スイーツ名の候補に使う */
     val sweets: StateFlow<List<Sweets>>
 
-    /** 編集するレポートの読み込み。新しく登録するときは最初から [RunStatus.Success] */
+    /** 編集するレポートか、元になる予約の読み込み。新しく登録するときは最初から [RunStatus.Success] */
     val loadStatus: StateFlow<RunStatus<Unit>>
 
     /** 画像の取り込み */

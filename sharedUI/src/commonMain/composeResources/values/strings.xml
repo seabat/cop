@@ -105,6 +105,17 @@
     <string name="report_delete_title">レポートを削除しますか？</string>
     <string name="report_delete_message">この操作は取り消せません。</string>
 
+    <!-- 予約 -->
+    <string name="reservation_add">予約を登録</string>
+    <string name="reservation_upcoming">これからの予約</string>
+    <string name="reservation_waiting">レポート待ち</string>
+    <string name="reservation_detail_title">予約</string>
+    <string name="reservation_add_title">予約の登録</string>
+    <string name="reservation_edit_title">予約の編集</string>
+    <string name="reservation_date_time">予約の日時</string>
+    <string name="reservation_delete_title">予約を削除しますか？</string>
+    <string name="reservation_delete_message">この操作は取り消せません。</string>
+
     <!-- 設定 -->
     <string name="settings_category">種類の管理</string>
     <string name="settings_category_description">スイーツの種類の追加・変更・削除</string>

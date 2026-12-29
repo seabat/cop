@@ -3,6 +3,7 @@ package dev.seabat.cop.ui.screens.report.edit
 import dev.seabat.cop.domain.model.RunStatus
 import dev.seabat.cop.domain.model.Shop
 import dev.seabat.cop.domain.model.Sweets
+import dev.seabat.cop.ui.components.ShopAndSweets
 import dev.seabat.cop.ui.media.ImageInputState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,9 +14,7 @@ class MockReportEditViewModel : ReportEditViewModelContract {
         MutableStateFlow(
             ReportForm(
                 dateTime = LocalDateTime(2026, 12, 29, 14, 5),
-                shopId = 1,
-                shopName = "パティスリー さくら",
-                sweetsName = "いちご",
+                names = ShopAndSweets(shopId = 1, shopName = "パティスリー さくら", sweetsName = "いちご"),
                 rating = 4
             )
         )

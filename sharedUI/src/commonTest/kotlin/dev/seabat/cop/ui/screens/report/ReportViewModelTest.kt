@@ -3,6 +3,7 @@ package dev.seabat.cop.ui.screens.report
 import androidx.lifecycle.SavedStateHandle
 import dev.seabat.cop.domain.model.ImageChange
 import dev.seabat.cop.domain.model.Report
+import dev.seabat.cop.domain.model.Reservation
 import dev.seabat.cop.domain.model.RunStatus
 import dev.seabat.cop.domain.model.Shop
 import dev.seabat.cop.domain.model.Sweets
@@ -10,12 +11,13 @@ import dev.seabat.cop.domain.usecase.ConvertImageUseCaseContract
 import dev.seabat.cop.domain.usecase.DeleteReportUseCaseContract
 import dev.seabat.cop.domain.usecase.DownloadImageUseCaseContract
 import dev.seabat.cop.domain.usecase.ObserveReportUseCaseContract
+import dev.seabat.cop.domain.usecase.ObserveReservationUseCaseContract
 import dev.seabat.cop.domain.usecase.ObserveShopsUseCaseContract
 import dev.seabat.cop.domain.usecase.ObserveSweetsListUseCaseContract
 import dev.seabat.cop.domain.usecase.SaveReportUseCaseContract
+import dev.seabat.cop.ui.components.ShopAndSweets
 import dev.seabat.cop.ui.screens.report.detail.ReportDetailViewModel
 import dev.seabat.cop.ui.screens.report.edit.ReportEditViewModel
-import dev.seabat.cop.ui.screens.report.edit.ReportForm
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,9 +31,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -52,6 +52,20 @@ class ReportViewModelTest {
     private val otherTart = Sweets(id = 6, name = "タルト", shopId = 8, shopName = "別の店")
     private val source = MutableStateFlow<RunStatus<Report>>(RunStatus.Success(report.copy(imagePath = "/old.jpg")))
     private val saved = mutableListOf<Pair<Report, ImageChange>>()
+    private val savedReservationIds = mutableListOf<Long?>()
+    private val reservationSource =
+        MutableStateFlow<RunStatus<Reservation>>(
+            RunStatus.Success(
+                Reservation(
+                    id = 9,
+                    dateTime = LocalDateTime(2026, 12, 24, 17, 0),
+                    shopId = 7,
+                    shopName = "店",
+                    sweetsId = 5,
+                    sweetsName = "タルト"
+                )
+            )
+        )
 
     private val observeReport =
         object : ObserveReportUseCaseContract {
@@ -64,14 +78,23 @@ class ReportViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun editViewModel(reportId: Long, handle: SavedStateHandle = SavedStateHandle()) =
+    private fun editViewModel(
+        reportId: Long,
+        handle: SavedStateHandle = SavedStateHandle(),
+        reservationId: Long? = null
+    ) =
         ReportEditViewModel(
             reportId,
+            reservationId,
             handle,
             observeReport,
+            object : ObserveReservationUseCaseContract {
+                override fun invoke(reservationId: Long) = reservationSource
+            },
             object : SaveReportUseCaseContract {
-                override suspend fun invoke(report: Report, imageChange: ImageChange): RunStatus<Long> {
+                override suspend fun invoke(report: Report, imageChange: ImageChange, reservationId: Long?): RunStatus<Long> {
                     saved += report to imageChange
+                    savedReservationIds += reservationId
                     return RunStatus.Success(3)
                 }
             },
@@ -94,7 +117,7 @@ class ReportViewModelTest {
     @Test
     fun 新規登録は今の日時を入れ評価を付けるまで保存しない() = runTest {
         val viewModel = editViewModel(0)
-        viewModel.updateForm { it.copy(shopName = " 店 ", sweetsName = " プリン ") }
+        viewModel.updateForm { it.copy(names = ShopAndSweets(shopName = " 店 ", sweetsName = " プリン ")) }
         viewModel.save()
         advanceUntilIdle()
         assertTrue(saved.isEmpty())
@@ -127,35 +150,32 @@ class ReportViewModelTest {
     }
 
     @Test
-    fun スイーツを選ぶとお店も入りお店を変えるとスイーツの選択を外す() {
-        val selected = ReportForm(dateTime = now).withSweets(tart)
-        assertEquals(7, selected.shopId)
-        assertEquals("店", selected.shopName)
-        assertNull(selected.withShopName("別の店").sweetsId)
-        assertNull(selected.withShop(Shop(id = 8, name = "別の店")).sweetsId)
-        assertNull(selected.withSweetsName("プリン").sweetsId)
-        assertEquals(7, selected.withSweetsName("プリン").shopId)
+    fun 予約から書くと日時と店名とスイーツ名が入り保存時に予約を渡す() = runTest {
+        val viewModel = editViewModel(0, reservationId = 9)
+        advanceUntilIdle()
+        assertIs<RunStatus.Success<Unit>>(viewModel.loadStatus.value)
+        viewModel.updateForm { it.copy(rating = 4) }
+        viewModel.save()
+        advanceUntilIdle()
+        val expected =
+            Report(
+                dateTime = LocalDateTime(2026, 12, 24, 17, 0),
+                shopId = 7,
+                shopName = "店",
+                sweetsId = 5,
+                sweetsName = "タルト",
+                rating = 4
+            )
+        assertEquals(expected, saved.single().first)
+        assertEquals<List<Long?>>(listOf(9), savedReservationIds)
     }
 
     @Test
-    fun スイーツの候補を入力したお店と名前で絞る() {
-        val all = listOf(tart, otherTart)
-        val form = ReportForm(dateTime = now)
-        assertEquals(all, form.sweetsCandidates(all))
-        assertEquals(listOf(otherTart), form.withShopName("別").sweetsCandidates(all))
-        assertEquals(listOf(tart), form.withShop(Shop(id = 7, name = "店")).sweetsCandidates(all))
-        assertTrue(form.withSweetsName("プリン").sweetsCandidates(all).isEmpty())
-        assertTrue(form.withSweets(tart).sweetsCandidates(all).isEmpty())
-    }
-
-    @Test
-    fun 登録済みのスイーツにつながらないときだけ知らせる() {
-        val all = listOf(tart)
-        val form = ReportForm(dateTime = now, sweetsName = "タルト")
-        assertFalse(form.isUnregisteredSweets(all))
-        assertFalse(form.withShopName(" 店 ").isUnregisteredSweets(all))
-        assertTrue(form.withShopName("別の店").isUnregisteredSweets(all))
-        assertTrue(form.copy(shopName = "店", sweetsName = "プリン").isUnregisteredSweets(all))
+    fun 元の予約がなければ入力させない() = runTest {
+        reservationSource.value = RunStatus.Error("予約が見つかりません")
+        val viewModel = editViewModel(0, reservationId = 9)
+        advanceUntilIdle()
+        assertEquals("予約が見つかりません", viewModel.loadStatus.value.message)
     }
 
     @Test
