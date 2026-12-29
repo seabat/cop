@@ -9,6 +9,9 @@ interface ShopRepositoryContract {
     /** 該当するお店がなければ null を流す */
     fun observeShop(id: Long): Flow<Shop?>
 
+    /** 同じ店名のお店を返す。複数あれば、先に登録したもの */
+    suspend fun findByName(name: String): Shop?
+
     /** 保存している画像のファイル名を返す。画像がないか、お店がなければ null */
     suspend fun findImageFileName(id: Long): String?
 
@@ -19,5 +22,6 @@ interface ShopRepositoryContract {
      */
     suspend fun save(shop: Shop, imageFileName: String?): Long
 
+    /** お店を削除する。そのお店のスイーツの記録は、店名を残してお店だけを外す */
     suspend fun delete(id: Long)
 }

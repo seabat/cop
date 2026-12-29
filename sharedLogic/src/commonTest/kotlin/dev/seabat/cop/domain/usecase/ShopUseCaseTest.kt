@@ -91,6 +91,7 @@ class ShopUseCaseTest {
         val id = register()
 
         assertIs<RunStatus.Success<Unit>>(delete(id))
+        assertEquals(listOf(id), dao.detachedShopIds)
         assertTrue(images.savedNames.isEmpty())
         assertIs<RunStatus.Error<Shop>>(ObserveShopUseCase(repository)(id).first())
     }

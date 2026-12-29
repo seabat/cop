@@ -1,11 +1,17 @@
 package dev.seabat.cop.fake
 
+import dev.seabat.cop.data.database.dao.CategoryDao
 import dev.seabat.cop.data.database.dao.ShopDao
+import dev.seabat.cop.data.database.dao.SweetsDao
+import dev.seabat.cop.data.database.entity.CategoryEntity
 import dev.seabat.cop.data.database.entity.ShopEntity
+import dev.seabat.cop.data.database.entity.SweetsEntity
+import dev.seabat.cop.data.database.entity.SweetsWithNames
 import dev.seabat.cop.data.datasource.ImageStorageDataSourceContract
 import dev.seabat.cop.data.repository.ImageRepositoryContract
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 class FakeShopDao : ShopDao {
@@ -31,11 +37,91 @@ class FakeShopDao : ShopDao {
         shops.value = shops.value.filterNot { it.id == id }
     }
 
+    val detachedShopIds = mutableListOf<Long>()
+
+    override suspend fun detachSweets(shopId: Long) {
+        detachedShopIds += shopId
+    }
+
+    override suspend fun findByName(name: String) = shops.value.find { it.name == name }
+
     override suspend fun findById(id: Long) = shops.value.find { it.id == id }
 
     override fun observeById(id: Long): Flow<ShopEntity?> = shops.map { list -> list.find { it.id == id } }
 
     override fun observeAll(): Flow<List<ShopEntity>> = shops
+}
+
+class FakeSweetsDao(
+    private val shopDao: FakeShopDao
+) : SweetsDao {
+    val sweets = MutableStateFlow<List<SweetsEntity>>(emptyList())
+    var isBroken = false
+
+    override suspend fun insert(sweets: SweetsEntity): Long {
+        check(!isBroken) { "書き込みに失敗" }
+        val id = (this.sweets.value.maxOfOrNull { it.id } ?: 0) + 1
+        this.sweets.value += sweets.copy(id = id)
+        return id
+    }
+
+    override suspend fun update(sweets: SweetsEntity): Int {
+        check(!isBroken) { "書き込みに失敗" }
+        val count = this.sweets.value.count { it.id == sweets.id }
+        this.sweets.value = this.sweets.value.map { if (it.id == sweets.id) sweets else it }
+        return count
+    }
+
+    override suspend fun insertShop(shop: ShopEntity) = shopDao.insert(shop)
+
+    override suspend fun updateFavorite(id: Long, isFavorite: Boolean) {
+        check(!isBroken) { "書き込みに失敗" }
+        sweets.value = sweets.value.map { if (it.id == id) it.copy(isFavorite = isFavorite) else it }
+    }
+
+    override suspend fun deleteById(id: Long) {
+        sweets.value = sweets.value.filterNot { it.id == id }
+    }
+
+    override suspend fun findById(id: Long) = sweets.value.find { it.id == id }
+
+    override fun observeById(id: Long): Flow<SweetsWithNames?> = observeAll().map { list -> list.find { it.sweets.id == id } }
+
+    override fun observeAll(): Flow<List<SweetsWithNames>> =
+        combine(sweets, shopDao.shops) { list, shops ->
+            list.sortedByDescending { it.id }.map { item ->
+                SweetsWithNames(item, shops.find { it.id == item.shopId }?.name, "ケーキ")
+            }
+        }
+}
+
+class FakeCategoryDao : CategoryDao {
+    val categories = MutableStateFlow(listOf(CategoryEntity(1, "その他"), CategoryEntity(2, "ケーキ")))
+    val movedCategoryIds = mutableListOf<Long>()
+
+    override suspend fun insert(category: CategoryEntity): Long {
+        val id = categories.value.maxOf { it.id } + 1
+        categories.value += category.copy(id = id)
+        return id
+    }
+
+    override suspend fun update(category: CategoryEntity): Int {
+        val count = categories.value.count { it.id == category.id }
+        categories.value = categories.value.map { if (it.id == category.id) category else it }
+        return count
+    }
+
+    override suspend fun moveSweetsToOther(categoryId: Long) {
+        movedCategoryIds += categoryId
+    }
+
+    override suspend fun deleteById(id: Long) {
+        categories.value = categories.value.filterNot { it.id == id }
+    }
+
+    override suspend fun findByName(name: String) = categories.value.find { it.name == name }
+
+    override fun observeAll(): Flow<List<CategoryEntity>> = categories
 }
 
 class FakeImageStorageDataSource : ImageStorageDataSourceContract {
