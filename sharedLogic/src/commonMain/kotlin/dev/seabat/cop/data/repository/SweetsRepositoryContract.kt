@@ -23,7 +23,7 @@ interface SweetsRepositoryContract {
 
     suspend fun setFavorite(id: Long, isFavorite: Boolean)
 
-    /** 削除する。そのスイーツのレポートは、スイーツ名を残してスイーツだけを外す */
+    /** 削除する。そのスイーツのレポートと予約は、スイーツ名を残してスイーツだけを外す */
     suspend fun delete(id: Long)
 
     /**

@@ -51,10 +51,18 @@ interface SweetsDao {
     )
     suspend fun detachReports(sweetsId: Long)
 
-    /** スイーツを削除する。そのスイーツのレポートは、スイーツ名を残してスイーツだけを外す */
+    /** スイーツにつながっている予約から、スイーツを外す。スイーツ名は最新のものを残す */
+    @Query(
+        "UPDATE reservations SET sweetsName = COALESCE((SELECT name FROM sweets WHERE id = :sweetsId), sweetsName), " +
+            "sweetsId = NULL WHERE sweetsId = :sweetsId"
+    )
+    suspend fun detachReservations(sweetsId: Long)
+
+    /** スイーツを削除する。そのスイーツのレポートと予約は、スイーツ名を残してスイーツだけを外す */
     @Transaction
     suspend fun delete(id: Long) {
         detachReports(id)
+        detachReservations(id)
         deleteById(id)
     }
 

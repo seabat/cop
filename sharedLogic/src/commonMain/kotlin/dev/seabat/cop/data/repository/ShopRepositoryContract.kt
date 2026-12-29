@@ -22,6 +22,6 @@ interface ShopRepositoryContract {
      */
     suspend fun save(shop: Shop, imageFileName: String?): Long
 
-    /** お店を削除する。そのお店のスイーツの記録は、店名を残してお店だけを外す */
+    /** お店を削除する。そのお店のスイーツ・レポート・予約は、店名を残してお店だけを外す */
     suspend fun delete(id: Long)
 }
