@@ -1,5 +1,6 @@
 package dev.seabat.cop.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,12 +22,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cop.sharedui.generated.resources.Res
+import cop.sharedui.generated.resources.rating_average
 import cop.sharedui.generated.resources.rating_clear_hint
 import cop.sharedui.generated.resources.rating_none
 import cop.sharedui.generated.resources.rating_value
 import cop.sharedui.generated.resources.star_24px
 import cop.sharedui.generated.resources.star_border_24px
 import dev.seabat.cop.ui.theme.CopTheme
+import dev.seabat.cop.ui.util.formatRating
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -49,6 +52,25 @@ fun RatingStars(rating: Int?, modifier: Modifier = Modifier) {
         for (value in 1..MAX_RATING) {
             Star(isFilled = value <= rating, modifier = Modifier.size(18.dp))
         }
+    }
+}
+
+/** レポートの評価の平均の表示。レポートがなければ「評価なし」と出す */
+@Composable
+fun AverageRating(rating: Double?, modifier: Modifier = Modifier) {
+    if (rating == null) {
+        RatingStars(rating = null, modifier = modifier)
+        return
+    }
+    val value = formatRating(rating)
+    val description = stringResource(Res.string.rating_average, value)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = modifier.clearAndSetSemantics { contentDescription = description }
+    ) {
+        Star(isFilled = true, modifier = Modifier.size(18.dp))
+        Text(text = value, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -99,6 +121,7 @@ private fun RatingPreview() {
     CopTheme {
         Column {
             RatingStars(rating = 4)
+            AverageRating(rating = 4.25)
             RatingInput(rating = 3, onRatingChange = {})
         }
     }

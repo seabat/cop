@@ -13,33 +13,29 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cop.sharedui.generated.resources.Res
-import cop.sharedui.generated.resources.add_24px
 import cop.sharedui.generated.resources.shop_add
 import cop.sharedui.generated.resources.shop_empty
 import cop.sharedui.generated.resources.store_24px
 import dev.seabat.cop.domain.model.RunStatus
 import dev.seabat.cop.domain.model.Shop
+import dev.seabat.cop.ui.components.AddButton
 import dev.seabat.cop.ui.components.AppProgress
 import dev.seabat.cop.ui.components.EmptyState
 import dev.seabat.cop.ui.components.RatingStars
 import dev.seabat.cop.ui.components.RecordImage
 import dev.seabat.cop.ui.components.tabBarContentPadding
 import dev.seabat.cop.ui.theme.CopTheme
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -85,17 +81,11 @@ fun ShopListContent(
                             ShopCard(shop = shop, onClick = { goToShopDetail(shop.id) })
                         }
                     }
-                    FloatingActionButton(
+                    AddButton(
+                        description = stringResource(Res.string.shop_add),
                         onClick = goToShopAdd,
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = bottomPadding)
-                    ) {
-                        Icon(
-                            painter = painterResource(Res.drawable.add_24px),
-                            contentDescription = stringResource(Res.string.shop_add)
-                        )
-                    }
+                    )
                 }
             }
         }

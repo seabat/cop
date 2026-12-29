@@ -1,6 +1,5 @@
 package dev.seabat.cop.ui.screens.shop.edit
 
-import dev.seabat.cop.domain.model.ImageChange
 import dev.seabat.cop.domain.model.Shop
 import kotlinx.serialization.Serializable
 
@@ -44,24 +43,4 @@ data class ShopForm(
                 memo = shop.memo
             )
     }
-}
-
-/**
- * 登録画面の画像
- *
- * @property savedPath 保存済みの画像のパス
- * @property change 保存するときの画像の扱い
- */
-data class ShopImageState(
-    val savedPath: String? = null,
-    val change: ImageChange = ImageChange.Keep
-) {
-    /** 画面に表示する画像（ファイルのパスか、画像のデータ） */
-    val preview: Any?
-        get() =
-            when (change) {
-                ImageChange.Keep -> savedPath
-                ImageChange.Remove -> null
-                is ImageChange.Replace -> change.imageBytes
-            }
 }

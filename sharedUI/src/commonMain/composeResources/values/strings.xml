@@ -16,7 +16,6 @@
     <string name="reservation_empty">まだ予約がありません</string>
     <string name="sweets_empty">まだスイーツがありません</string>
     <string name="report_empty">まだレポートがありません</string>
-    <string name="settings_empty">設定できる項目はまだありません</string>
 
     <!-- 共通の操作 -->
     <string name="cancel">キャンセル</string>
@@ -49,9 +48,49 @@
     <string name="shop_delete_message">この操作は取り消せません。</string>
     <string name="open_failed">開けませんでした。登録した内容を確認してください。</string>
 
+    <!-- スイーツ -->
+    <string name="sweets_add">スイーツを登録</string>
+    <string name="sweets_detail_title">スイーツ</string>
+    <string name="sweets_add_title">スイーツの登録</string>
+    <string name="sweets_edit_title">スイーツの編集</string>
+    <string name="sweets_name">スイーツ名（必須）</string>
+    <string name="sweets_shop_name">店名（必須）</string>
+    <string name="sweets_shop_new_hint">未登録の店名です。保存すると、お店にも登録します</string>
+    <string name="sweets_category">種類</string>
+    <string name="sweets_price">値段（円）</string>
+    <string name="sweets_size">サイズ</string>
+    <string name="sweets_url">スイーツの URL</string>
+    <string name="sweets_memo">メモ</string>
+    <string name="sweets_price_label">値段</string>
+    <string name="sweets_price_value">%1$s円</string>
+    <string name="sweets_shop">お店</string>
+    <string name="sweets_open_url">スイーツのページを開く</string>
+    <string name="sweets_filter_all">すべて</string>
+    <string name="sweets_sort">並べ替え</string>
+    <string name="sweets_sort_newest">新しい順</string>
+    <string name="sweets_sort_rating">評価順</string>
+    <string name="sweets_favorite">お気に入り</string>
+    <string name="sweets_delete_title">スイーツを削除しますか？</string>
+    <string name="sweets_delete_message">この操作は取り消せません。</string>
+
+    <!-- 設定 -->
+    <string name="settings_category">種類の管理</string>
+    <string name="settings_category_description">スイーツの種類の追加・変更・削除</string>
+    <string name="settings_version">バージョン</string>
+
+    <!-- 種類 -->
+    <string name="category_add">種類を追加</string>
+    <string name="category_edit">種類の名前を変更</string>
+    <string name="category_name">種類の名前</string>
+    <string name="category_edit_item">「%1$s」の名前を変更</string>
+    <string name="category_delete_item">「%1$s」を削除</string>
+    <string name="category_delete_title">「%1$s」を削除しますか？</string>
+    <string name="category_delete_message">この種類のスイーツは「その他」になります。</string>
+
     <!-- 評価 -->
     <string name="rating_none">評価なし</string>
     <string name="rating_value">評価 %1$d</string>
+    <string name="rating_average">評価の平均 %1$s</string>
     <string name="rating_clear_hint">同じ星をもう一度押すと、評価を取り消せます</string>
 
     <!-- 画像 -->

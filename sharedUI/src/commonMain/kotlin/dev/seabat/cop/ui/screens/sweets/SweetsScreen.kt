@@ -21,19 +21,19 @@ import com.github.skydoves.navgraph.annotations.NavDestination
 import com.github.skydoves.navgraph.annotations.NavEdge
 import com.github.skydoves.navgraph.annotations.NavPreview
 import cop.sharedui.generated.resources.Res
-import cop.sharedui.generated.resources.cake_24px
 import cop.sharedui.generated.resources.screen_sweets_title
 import cop.sharedui.generated.resources.segment_shop
 import cop.sharedui.generated.resources.segment_sweets
-import cop.sharedui.generated.resources.sweets_empty
 import dev.seabat.cop.ui.components.AppBar
-import dev.seabat.cop.ui.components.EmptyState
-import dev.seabat.cop.ui.components.tabBarContentPadding
 import dev.seabat.cop.ui.navigation.Screen
 import dev.seabat.cop.ui.screens.shop.list.MockShopListViewModel
 import dev.seabat.cop.ui.screens.shop.list.ShopListContent
 import dev.seabat.cop.ui.screens.shop.list.ShopListViewModel
 import dev.seabat.cop.ui.screens.shop.list.ShopListViewModelContract
+import dev.seabat.cop.ui.screens.sweets.list.MockSweetsListViewModel
+import dev.seabat.cop.ui.screens.sweets.list.SweetsListContent
+import dev.seabat.cop.ui.screens.sweets.list.SweetsListViewModel
+import dev.seabat.cop.ui.screens.sweets.list.SweetsListViewModelContract
 import dev.seabat.cop.ui.theme.CopTheme
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -48,13 +48,18 @@ private enum class SweetsSegment(
 }
 
 @NavDestination(route = Screen.Sweets::class)
+@NavEdge(to = Screen.SweetsDetail::class, label = "スイーツの詳細へ")
+@NavEdge(to = Screen.SweetsEdit::class, label = "スイーツの登録へ")
 @NavEdge(to = Screen.ShopDetail::class, label = "お店の詳細へ")
 @NavEdge(to = Screen.ShopEdit::class, label = "お店の登録へ")
 @Composable
 fun SweetsScreen(
+    goToSweetsDetail: (Long) -> Unit,
+    goToSweetsAdd: () -> Unit,
     goToShopDetail: (Long) -> Unit,
     goToShopAdd: () -> Unit,
     modifier: Modifier = Modifier,
+    sweetsListViewModel: SweetsListViewModelContract = koinViewModel<SweetsListViewModel>(),
     shopListViewModel: ShopListViewModelContract = koinViewModel<ShopListViewModel>()
 ) {
     var segment by rememberSaveable { mutableStateOf(SweetsSegment.SWEETS) }
@@ -74,10 +79,10 @@ fun SweetsScreen(
         }
         when (segment) {
             SweetsSegment.SWEETS ->
-                EmptyState(
-                    icon = Res.drawable.cake_24px,
-                    message = stringResource(Res.string.sweets_empty),
-                    modifier = Modifier.padding(bottom = tabBarContentPadding())
+                SweetsListContent(
+                    goToSweetsDetail = goToSweetsDetail,
+                    goToSweetsAdd = goToSweetsAdd,
+                    viewModel = sweetsListViewModel
                 )
             SweetsSegment.SHOP ->
                 ShopListContent(
@@ -94,6 +99,13 @@ fun SweetsScreen(
 @Composable
 fun SweetsScreenPreview() {
     CopTheme {
-        SweetsScreen(goToShopDetail = {}, goToShopAdd = {}, shopListViewModel = MockShopListViewModel())
+        SweetsScreen(
+            goToSweetsDetail = {},
+            goToSweetsAdd = {},
+            goToShopDetail = {},
+            goToShopAdd = {},
+            sweetsListViewModel = MockSweetsListViewModel(),
+            shopListViewModel = MockShopListViewModel()
+        )
     }
 }

@@ -1,11 +1,12 @@
 package dev.seabat.cop.ui.screens.shop.edit
 
 import dev.seabat.cop.domain.model.RunStatus
+import dev.seabat.cop.ui.media.ImageInputState
 import kotlinx.coroutines.flow.StateFlow
 
 interface ShopEditViewModelContract {
     val form: StateFlow<ShopForm>
-    val image: StateFlow<ShopImageState>
+    val image: StateFlow<ImageInputState>
 
     /** 編集するお店の読み込み。新しく登録するときは最初から [RunStatus.Success] */
     val loadStatus: StateFlow<RunStatus<Unit>>

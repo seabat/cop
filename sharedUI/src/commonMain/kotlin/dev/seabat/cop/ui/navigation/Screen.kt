@@ -14,6 +14,21 @@ sealed interface Screen {
     data object Sweets : Screen
 
     @Serializable
+    data class SweetsDetail(
+        val sweetsId: Long
+    ) : Screen
+
+    /** スイーツの登録・編集。[sweetsId] が [NEW_SWEETS_ID] なら新しく登録する */
+    @Serializable
+    data class SweetsEdit(
+        val sweetsId: Long = NEW_SWEETS_ID
+    ) : Screen {
+        companion object {
+            const val NEW_SWEETS_ID = 0L
+        }
+    }
+
+    @Serializable
     data class ShopDetail(
         val shopId: Long
     ) : Screen
@@ -33,4 +48,8 @@ sealed interface Screen {
 
     @Serializable
     data object Settings : Screen
+
+    /** 種類の管理 */
+    @Serializable
+    data object CategoryList : Screen
 }

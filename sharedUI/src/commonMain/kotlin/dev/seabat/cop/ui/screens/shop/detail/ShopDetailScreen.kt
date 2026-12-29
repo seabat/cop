@@ -1,18 +1,14 @@
 package dev.seabat.cop.ui.screens.shop.detail
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -21,17 +17,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,7 +37,6 @@ import cop.sharedui.generated.resources.edit
 import cop.sharedui.generated.resources.edit_24px
 import cop.sharedui.generated.resources.image_description
 import cop.sharedui.generated.resources.link_24px
-import cop.sharedui.generated.resources.open_failed
 import cop.sharedui.generated.resources.place_24px
 import cop.sharedui.generated.resources.shop_call
 import cop.sharedui.generated.resources.shop_delete_message
@@ -62,6 +52,8 @@ import dev.seabat.cop.ui.components.AppBar
 import dev.seabat.cop.ui.components.AppProgress
 import dev.seabat.cop.ui.components.ConfirmDialog
 import dev.seabat.cop.ui.components.EmptyState
+import dev.seabat.cop.ui.components.ExternalLinkRow
+import dev.seabat.cop.ui.components.MemoSection
 import dev.seabat.cop.ui.components.MessageDialog
 import dev.seabat.cop.ui.components.RatingStars
 import dev.seabat.cop.ui.components.RecordImage
@@ -69,7 +61,6 @@ import dev.seabat.cop.ui.navigation.Screen
 import dev.seabat.cop.ui.theme.CopTheme
 import dev.seabat.cop.ui.util.toOpenableUrl
 import dev.seabat.cop.ui.util.toTelUri
-import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -141,14 +132,6 @@ fun ShopDetailScreen(
 
 @Composable
 private fun ShopDetail(shop: Shop, modifier: Modifier = Modifier) {
-    val uriHandler = LocalUriHandler.current
-    var isOpenFailed by remember { mutableStateOf(false) }
-
-    // 開けるアプリがない・形式が正しくないときは、落ちずに知らせる
-    fun open(uri: String?) {
-        isOpenFailed = uri == null || runCatching { uriHandler.openUri(uri) }.isFailure
-    }
-
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()
     ) {
@@ -178,72 +161,31 @@ private fun ShopDetail(shop: Shop, modifier: Modifier = Modifier) {
             }
         }
         if (shop.phoneNumber.isNotEmpty()) {
-            LinkRow(Res.drawable.call_24px, stringResource(Res.string.shop_call), shop.phoneNumber) {
-                open(toTelUri(shop.phoneNumber))
-            }
+            ExternalLinkRow(
+                icon = Res.drawable.call_24px,
+                label = stringResource(Res.string.shop_call),
+                value = shop.phoneNumber,
+                uri = toTelUri(shop.phoneNumber)
+            )
         }
         if (shop.url.isNotEmpty()) {
-            LinkRow(Res.drawable.link_24px, stringResource(Res.string.shop_open_url), shop.url) {
-                open(toOpenableUrl(shop.url))
-            }
+            ExternalLinkRow(
+                icon = Res.drawable.link_24px,
+                label = stringResource(Res.string.shop_open_url),
+                value = shop.url,
+                uri = toOpenableUrl(shop.url)
+            )
         }
         if (shop.mapUrl.isNotEmpty()) {
-            LinkRow(Res.drawable.place_24px, stringResource(Res.string.shop_open_map), shop.mapUrl) {
-                open(toOpenableUrl(shop.mapUrl))
-            }
+            ExternalLinkRow(
+                icon = Res.drawable.place_24px,
+                label = stringResource(Res.string.shop_open_map),
+                value = shop.mapUrl,
+                uri = toOpenableUrl(shop.mapUrl)
+            )
         }
         if (shop.memo.isNotEmpty()) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.padding(16.dp)
-            ) {
-                Text(
-                    text = stringResource(Res.string.shop_memo),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(text = shop.memo, style = MaterialTheme.typography.bodyLarge)
-            }
-        }
-    }
-
-    if (isOpenFailed) {
-        MessageDialog(message = stringResource(Res.string.open_failed), onDismiss = { isOpenFailed = false })
-    }
-}
-
-@Composable
-private fun LinkRow(
-    icon: DrawableResource,
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-    ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary
-        )
-        Column {
-            Text(text = label, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            MemoSection(label = stringResource(Res.string.shop_memo), memo = shop.memo)
         }
     }
 }

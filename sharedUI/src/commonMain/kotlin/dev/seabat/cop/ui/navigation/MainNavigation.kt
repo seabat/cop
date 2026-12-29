@@ -25,9 +25,12 @@ import dev.seabat.cop.ui.screens.home.HomeScreen
 import dev.seabat.cop.ui.screens.report.ReportScreen
 import dev.seabat.cop.ui.screens.reservation.ReservationScreen
 import dev.seabat.cop.ui.screens.settings.SettingsScreen
+import dev.seabat.cop.ui.screens.settings.category.CategoryListScreen
 import dev.seabat.cop.ui.screens.shop.detail.ShopDetailScreen
 import dev.seabat.cop.ui.screens.shop.edit.ShopEditScreen
 import dev.seabat.cop.ui.screens.sweets.SweetsScreen
+import dev.seabat.cop.ui.screens.sweets.detail.SweetsDetailScreen
+import dev.seabat.cop.ui.screens.sweets.edit.SweetsEditScreen
 
 @Composable
 fun MainNavigation(modifier: Modifier = Modifier) {
@@ -59,10 +62,33 @@ fun MainNavigation(modifier: Modifier = Modifier) {
             composable<Screen.Reservation> { ReservationScreen() }
             composable<Screen.Sweets> {
                 SweetsScreen(
+                    goToSweetsDetail = { sweetsId ->
+                        navController.navigate(Screen.SweetsDetail(sweetsId)) { launchSingleTop = true }
+                    },
+                    goToSweetsAdd = dropUnlessResumed { navController.navigate(Screen.SweetsEdit()) },
                     goToShopDetail = { shopId ->
                         navController.navigate(Screen.ShopDetail(shopId)) { launchSingleTop = true }
                     },
                     goToShopAdd = dropUnlessResumed { navController.navigate(Screen.ShopEdit()) }
+                )
+            }
+            composable<Screen.SweetsDetail> { entry ->
+                val sweetsId = entry.toRoute<Screen.SweetsDetail>().sweetsId
+                SweetsDetailScreen(
+                    sweetsId = sweetsId,
+                    onBackClick = dropUnlessResumed { navController.popBackStack() },
+                    onDeleted = { navController.popBackStack<Screen.SweetsDetail>(inclusive = true) },
+                    goToEdit = dropUnlessResumed { navController.navigate(Screen.SweetsEdit(sweetsId)) },
+                    goToShopDetail = { shopId ->
+                        navController.navigate(Screen.ShopDetail(shopId)) { launchSingleTop = true }
+                    }
+                )
+            }
+            composable<Screen.SweetsEdit> { entry ->
+                SweetsEditScreen(
+                    sweetsId = entry.toRoute<Screen.SweetsEdit>().sweetsId,
+                    onBackClick = dropUnlessResumed { navController.popBackStack() },
+                    onCompleted = { navController.popBackStack<Screen.SweetsEdit>(inclusive = true) }
                 )
             }
             composable<Screen.ShopDetail> { entry ->
@@ -84,7 +110,13 @@ fun MainNavigation(modifier: Modifier = Modifier) {
             }
             composable<Screen.Report> { ReportScreen() }
             composable<Screen.Settings> {
-                SettingsScreen(onBackClick = dropUnlessResumed { navController.popBackStack() })
+                SettingsScreen(
+                    onBackClick = dropUnlessResumed { navController.popBackStack() },
+                    goToCategoryList = dropUnlessResumed { navController.navigate(Screen.CategoryList) }
+                )
+            }
+            composable<Screen.CategoryList> {
+                CategoryListScreen(onBackClick = dropUnlessResumed { navController.popBackStack() })
             }
         }
 
