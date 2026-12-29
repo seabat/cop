@@ -35,9 +35,11 @@ data class SweetsEntity(
  * スイーツと、つながっているお店・種類の今の名前
  *
  * @property currentShopName お店につながっていなければ null
+ * @property averageRating レポートの評価の平均。レポートがなければ null
  */
 data class SweetsWithNames(
     @Embedded val sweets: SweetsEntity,
     val currentShopName: String?,
-    val categoryName: String?
+    val categoryName: String?,
+    val averageRating: Double?
 )

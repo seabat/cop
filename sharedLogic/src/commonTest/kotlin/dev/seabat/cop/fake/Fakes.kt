@@ -1,9 +1,12 @@
 package dev.seabat.cop.fake
 
 import dev.seabat.cop.data.database.dao.CategoryDao
+import dev.seabat.cop.data.database.dao.ReportDao
 import dev.seabat.cop.data.database.dao.ShopDao
 import dev.seabat.cop.data.database.dao.SweetsDao
 import dev.seabat.cop.data.database.entity.CategoryEntity
+import dev.seabat.cop.data.database.entity.ReportEntity
+import dev.seabat.cop.data.database.entity.ReportWithNames
 import dev.seabat.cop.data.database.entity.ShopEntity
 import dev.seabat.cop.data.database.entity.SweetsEntity
 import dev.seabat.cop.data.database.entity.SweetsWithNames
@@ -42,6 +45,8 @@ class FakeShopDao : ShopDao {
     override suspend fun detachSweets(shopId: Long) {
         detachedShopIds += shopId
     }
+
+    override suspend fun detachReports(shopId: Long) = Unit
 
     override suspend fun findByName(name: String) = shops.value.find { it.name == name }
 
@@ -83,6 +88,11 @@ class FakeSweetsDao(
         sweets.value = sweets.value.filterNot { it.id == id }
     }
 
+    override suspend fun detachReports(sweetsId: Long) = Unit
+
+    override suspend fun findByName(name: String, shopId: Long?, shopName: String) =
+        sweets.value.find { it.name == name && it.shopId == shopId && (shopId != null || it.shopName == shopName) }
+
     override suspend fun findById(id: Long) = sweets.value.find { it.id == id }
 
     override fun observeById(id: Long): Flow<SweetsWithNames?> = observeAll().map { list -> list.find { it.sweets.id == id } }
@@ -90,7 +100,45 @@ class FakeSweetsDao(
     override fun observeAll(): Flow<List<SweetsWithNames>> =
         combine(sweets, shopDao.shops) { list, shops ->
             list.sortedByDescending { it.id }.map { item ->
-                SweetsWithNames(item, shops.find { it.id == item.shopId }?.name, "ケーキ")
+                SweetsWithNames(item, shops.find { it.id == item.shopId }?.name, "ケーキ", null)
+            }
+        }
+}
+
+class FakeReportDao(
+    private val shopDao: FakeShopDao,
+    private val sweetsDao: FakeSweetsDao
+) : ReportDao {
+    val reports = MutableStateFlow<List<ReportEntity>>(emptyList())
+    var isBroken = false
+
+    override suspend fun insert(report: ReportEntity): Long {
+        check(!isBroken) { "書き込みに失敗" }
+        val id = (reports.value.maxOfOrNull { it.id } ?: 0) + 1
+        reports.value += report.copy(id = id)
+        return id
+    }
+
+    override suspend fun update(report: ReportEntity): Int {
+        check(!isBroken) { "書き込みに失敗" }
+        val count = reports.value.count { it.id == report.id }
+        reports.value = reports.value.map { if (it.id == report.id) report else it }
+        return count
+    }
+
+    override suspend fun deleteById(id: Long) {
+        reports.value = reports.value.filterNot { it.id == id }
+    }
+
+    override suspend fun findById(id: Long) = reports.value.find { it.id == id }
+
+    override fun observeById(id: Long): Flow<ReportWithNames?> = observeAll().map { list -> list.find { it.report.id == id } }
+
+    override fun observeAll(): Flow<List<ReportWithNames>> =
+        combine(reports, shopDao.shops, sweetsDao.sweets) { list, shops, sweets ->
+            list.sortedWith(compareByDescending<ReportEntity> { it.dateTime }.thenByDescending { it.id }).map { item ->
+                val linked = sweets.find { it.id == item.sweetsId }
+                ReportWithNames(item, shops.find { it.id == item.shopId }?.name, linked?.name, linked?.imageFileName)
             }
         }
 }
