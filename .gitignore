@@ -17,3 +17,17 @@ captures
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
+*.log
+
+# 署名鍵
+*.jks
+*.keystore
+
+# ビルド成果物
+*.apk
+*.aab
+*.hprof
+
+# Claude Code（個人設定とテストの証跡）
+.claude/settings.local.json
+.claude/seabat-skills/screenshots/

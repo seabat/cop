@@ -106,7 +106,7 @@ cop/
 | Kotlin | 2.5.0。ライブラリは最新の安定版を使う |
 | 外部サービス | Firebase Crashlytics のみ（Analytics・AI・地図は入れない） |
 | アプリID | Android / iOS とも `dev.seabat.cop` |
-| 表示名 | COP（仮） |
+| 表示名 | C.O.P |
 | 対応OS | Android 12L（API 32）以上、iOS 18.2 以上 |
 | DB | ストア公開までは作り直しを許し、公開後はマイグレーションを必須にする |
 
