@@ -1,0 +1,37 @@
+package dev.seabat.cop.data.database
+
+import androidx.room.ConstructedBy
+import androidx.room.Database
+import androidx.room.RoomDatabase
+import androidx.room.RoomDatabaseConstructor
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import dev.seabat.cop.data.database.dao.CategoryDao
+import dev.seabat.cop.data.database.entity.CategoryEntity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+
+const val DATABASE_FILE_NAME = "cop.db"
+
+@Database(
+    entities = [CategoryEntity::class],
+    version = 1,
+    exportSchema = false
+)
+@ConstructedBy(CopDatabaseConstructor::class)
+abstract class CopDatabase : RoomDatabase() {
+    abstract fun categoryDao(): CategoryDao
+}
+
+@Suppress("KotlinNoActualForExpect")
+expect object CopDatabaseConstructor : RoomDatabaseConstructor<CopDatabase> {
+    override fun initialize(): CopDatabase
+}
+
+fun createCopDatabase(factory: DatabaseFactoryContract): CopDatabase =
+    factory
+        .getBuilder()
+        .setDriver(BundledSQLiteDriver())
+        .setQueryCoroutineContext(Dispatchers.IO)
+        // ストア公開までは DB の作り直しを許す。公開時に削除し、以後はマイグレーションを書く
+        .fallbackToDestructiveMigration(dropAllTables = true)
+        .build()
