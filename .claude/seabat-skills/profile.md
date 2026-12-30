@@ -77,7 +77,7 @@ check-project-rule-compliance / update-readme。いずれも `seabat-skills:` �
 
 | プラットフォーム | 標準端末 | 物理端末 | 操作スキル | 操作レシピ |
 |---|---|---|---|---|
-| android | `Pixel_9` AVD | `--device android` 指定時のみ使用可 | `seabat-skills:operate-android-app` | `.claude/seabat-skills/operate-android-app/recipe.md` |
+| android | `Pixel 7a` 実機（ワイヤレス接続） | 標準端末が実機のため使用可（`--device android` の指定は不要） | `seabat-skills:operate-android-app` | `.claude/seabat-skills/operate-android-app/recipe.md` |
 | ios | `iPhone 17` シミュレータ | 非対応（操作レシピに手順なし） | `seabat-skills:operate-ios-app` | `.claude/seabat-skills/operate-ios-app/recipe.md` |
 
 - 端末の起動・ビルド・インストール・アプリ起動は、操作レシピの「起動手順」に従う

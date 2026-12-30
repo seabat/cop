@@ -10,12 +10,11 @@ UI 要素は `text` または `content-desc` で特定する。
 
 ## 起動手順（端末の決定 → ビルド・インストール → アプリ起動）
 
-標準端末はプロファイルの「プラットフォーム」節に従う（`Pixel_9` AVD）。
+標準端末はプロファイルの「プラットフォーム」節に従う（実機の `Pixel 7a`。ワイヤレスデバッグで接続する）。
 
 ```bash
-adb devices -l
-android emulator start Pixel_9                   # 未起動なら起動
-export ANDROID_SERIAL=<serial>                   # 必ず固定する（未設定だと接続中の全端末に入る）
+adb devices -l                                   # model:Pixel_7a の行の1列目が serial。adb の起動直後は出るまで数秒かかる
+export ANDROID_SERIAL='<serial>'                 # 必ず固定する（未設定だと接続中の全端末に入る）
 
 APK=androidApp/build/outputs/apk/debug/androidApp-debug.apk
 adb install -r "$APK"                            # APK がなければ ./gradlew :androidApp:assembleDebug
@@ -24,10 +23,13 @@ adb shell monkey -p dev.seabat.cop -c android.intent.category.LAUNCHER 1
 
 - パッケージ名（applicationId）: `dev.seabat.cop`
 - iOS の `xcodebuild` は内部で Gradle を呼ぶため、同時に Gradle を動かさない
-- **`Pixel_9` にパターンロックがかかっていると操作できない**（2026-12-29 に発生）。`dumpsys lock_settings` の
-  `CredentialType` が `NONE` 以外なら、エージェントは解除せずユーザーに確認する。ロック中に再起動すると、解除するまで
-  アプリが見えず `Activity class ... does not exist` になる
-- 起動が遅いときは `emulator -avd <名前> -gpu host` で起動する（ソフトウェア描画だと起動に約160秒かかった）
+- `adb devices -l` に出ないときは、ペア設定・接続をエージェントが行わず、ユーザーに依頼する（同じ Wi-Fi につなぎ、
+  開発者向けオプションの「ワイヤレス デバッグ」をオンにする）。つながらなければ環境起因として報告する
+- **Wi-Fi や機内モードを切り替えない**（adb の接続も切れるため）。通信できないときの確認は、やり方をユーザーに相談する
+- **既存の記録を消さない**: アンインストールと `pm clear` をしない。`adb install -r` で入らなければ（署名の不一致など）、
+  そこで止まってユーザーに確認する
+- **画面がロックされていると操作できない**。エージェントは解除せずユーザーに依頼する。ロック中に再起動すると、解除するまで
+  アプリが見えず `Activity class ... does not exist` になる（2026-12-29 に `Pixel_9` AVD で発生）
 - 日本語は `adb shell input text` で入力できない。テストの入力値は ASCII に置き換える
 
 ## 画面遷移マップ
