@@ -11,7 +11,7 @@ interface ReservationEditViewModelContract {
     /** 登録済みのお店。店名の候補と、電話番号の自動入力に使う */
     val shops: StateFlow<List<Shop>>
 
-    /** 登録済みのスイーツ。スイーツ名の候補に使う */
+    /** 登録済みのスイーツ。スイーツ名の候補と、URL の自動入力に使う */
     val sweets: StateFlow<List<Sweets>>
 
     /** 編集する予約の読み込み。新しく登録するときは最初から [RunStatus.Success] */

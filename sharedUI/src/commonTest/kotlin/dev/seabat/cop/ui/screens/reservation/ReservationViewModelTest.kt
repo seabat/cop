@@ -152,20 +152,20 @@ class ReservationViewModelTest {
     @Test
     fun お店を選ぶと電話番号が入り選び直すと入れ替わる() {
         val names = ShopAndSweets()
-        val selected = ReservationForm(dateTime = now).withNames(names.withShop(shop), shops)
+        val selected = ReservationForm(dateTime = now).withNames(names.withShop(shop), shops, emptyList())
         assertEquals("03-1111-1111", selected.phoneNumber)
-        assertEquals("03-2222-2222", selected.withNames(names.withShop(otherShop), shops).phoneNumber)
-        assertEquals("", selected.withNames(names.withShop(noPhoneShop), shops).phoneNumber)
-        assertEquals("", selected.withNames(names.withShopName("知らない店"), shops).phoneNumber)
-        assertEquals("03-1111-1111", selected.withNames(selected.names.withSweetsName("タルト"), shops).phoneNumber)
+        assertEquals("03-2222-2222", selected.withNames(names.withShop(otherShop), shops, emptyList()).phoneNumber)
+        assertEquals("", selected.withNames(names.withShop(noPhoneShop), shops, emptyList()).phoneNumber)
+        assertEquals("", selected.withNames(names.withShopName("知らない店"), shops, emptyList()).phoneNumber)
+        assertEquals("03-1111-1111", selected.withNames(selected.names.withSweetsName("タルト"), shops, emptyList()).phoneNumber)
     }
 
     @Test
     fun 手で入れた電話番号はお店を選んでも変えない() {
         val typed = ReservationForm(dateTime = now, phoneNumber = "090")
-        val selected = typed.withNames(ShopAndSweets().withShop(shop), shops)
+        val selected = typed.withNames(ShopAndSweets().withShop(shop), shops, emptyList())
         assertEquals("090", selected.phoneNumber)
-        assertEquals("090", selected.withNames(selected.names.withShop(otherShop), shops).phoneNumber)
+        assertEquals("090", selected.withNames(selected.names.withShop(otherShop), shops, emptyList()).phoneNumber)
     }
 
     @Test

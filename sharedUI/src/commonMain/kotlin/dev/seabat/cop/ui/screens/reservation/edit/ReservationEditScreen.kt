@@ -82,6 +82,7 @@ private fun ReservationEditForm(
     val shops by viewModel.shops.collectAsStateWithLifecycle()
     val sweets by viewModel.sweets.collectAsStateWithLifecycle()
     val phoneNumberState = rememberFormTextState(form.phoneNumber)
+    val urlState = rememberFormTextState(form.url)
     val isSaving = saveStatus is RunStatus.Loading || saveStatus is RunStatus.Success
     // 通知の許可を求めてから保存する。断られても保存はする
     val saveWithPermission = rememberNotificationPermissionRequest(onFinished = viewModel::save)
@@ -103,10 +104,11 @@ private fun ReservationEditForm(
             shops = shops,
             sweets = sweets,
             onChange = { change ->
-                // 電話番号の入力欄は自分で文字を持つため、お店に合わせて変わったときは入れ直す
-                val phoneNumber = form.withNames(change(form.names), shops).phoneNumber
-                if (phoneNumber != form.phoneNumber) phoneNumberState.replace(phoneNumber)
-                viewModel.updateForm { it.withNames(change(it.names), shops) }
+                // 電話番号と URL の入力欄は自分で文字を持つため、お店やスイーツに合わせて変わったときは入れ直す
+                val changed = form.withNames(change(form.names), shops, sweets)
+                if (changed.phoneNumber != form.phoneNumber) phoneNumberState.replace(changed.phoneNumber)
+                if (changed.url != form.url) urlState.replace(changed.url)
+                viewModel.updateForm { it.withNames(change(it.names), shops, sweets) }
             }
         )
         FormTextField(
@@ -116,7 +118,7 @@ private fun ReservationEditForm(
             keyboardType = KeyboardType.Phone
         )
         FormTextField(
-            initialValue = form.url,
+            state = urlState,
             onValueChange = { text -> viewModel.updateForm { it.copy(url = text) } },
             label = stringResource(Res.string.sweets_url),
             keyboardType = KeyboardType.Uri
