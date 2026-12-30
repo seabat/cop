@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">C.O.P</string>
+    <string name="reservation_notification_channel">予約の通知</string>
 </resources>

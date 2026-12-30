@@ -13,6 +13,8 @@ struct iOSApp: App {
         NSExceptionKt.addReporter(.crashlytics(causedByStrategy: .append))
 
         KoinHelperKt.doInitKoin()
+        // 通知のタップで起動したときも受け取れるよう、起動が終わる前に設定する
+        NotificationDelegateKt.setUpNotificationDelegate()
     }
 
     var body: some Scene {

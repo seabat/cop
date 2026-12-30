@@ -40,6 +40,7 @@ import dev.seabat.cop.ui.components.FormTextField
 import dev.seabat.cop.ui.components.ShopAndSweetsInput
 import dev.seabat.cop.ui.components.rememberFormTextState
 import dev.seabat.cop.ui.navigation.Screen
+import dev.seabat.cop.ui.notification.rememberNotificationPermissionRequest
 import dev.seabat.cop.ui.theme.CopTheme
 import kotlinx.datetime.atDate
 import kotlinx.datetime.atTime
@@ -94,6 +95,8 @@ private fun ReservationEditForm(
     val sweets by viewModel.sweets.collectAsStateWithLifecycle()
     val phoneNumberState = rememberFormTextState(form.phoneNumber)
     val isSaving = saveStatus is RunStatus.Loading || saveStatus is RunStatus.Success
+    // 通知の許可を求めてから保存する。断られても保存はする
+    val saveWithPermission = rememberNotificationPermissionRequest(onFinished = viewModel::save)
 
     Column(modifier = modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
         Column(
@@ -139,7 +142,7 @@ private fun ReservationEditForm(
                 )
             }
             Button(
-                onClick = viewModel::save,
+                onClick = saveWithPermission,
                 enabled = form.canSave && !isSaving,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {

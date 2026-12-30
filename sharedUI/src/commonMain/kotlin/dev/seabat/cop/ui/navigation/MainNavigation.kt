@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -21,6 +23,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import dev.seabat.cop.ui.components.AppTabBar
+import dev.seabat.cop.ui.notification.ReservationOpenRequest
 import dev.seabat.cop.ui.screens.home.HomeScreen
 import dev.seabat.cop.ui.screens.report.detail.ReportDetailScreen
 import dev.seabat.cop.ui.screens.report.edit.ReportEditScreen
@@ -205,6 +208,8 @@ fun MainNavigation(modifier: Modifier = Modifier) {
             }
         }
 
+        OpenReservationEffect(navController)
+
         if (currentTab != null) {
             AppTabBar(
                 selectedTab = currentTab,
@@ -212,6 +217,22 @@ fun MainNavigation(modifier: Modifier = Modifier) {
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
+    }
+}
+
+/** 通知がタップされたら、その予約の詳細を開く */
+@Composable
+private fun OpenReservationEffect(navController: NavController) {
+    val reservationId by ReservationOpenRequest.reservationId.collectAsStateWithLifecycle()
+    LaunchedEffect(reservationId) {
+        val id = reservationId ?: return@LaunchedEffect
+        val current = navController.currentBackStackEntry
+        val isOpen =
+            current?.destination?.hasRoute<Screen.ReservationDetail>() == true &&
+                current.toRoute<Screen.ReservationDetail>().reservationId == id
+        // launchSingleTop にすると、別の予約の詳細を開いているときに、前の予約の ViewModel が使い回される
+        if (!isOpen) navController.navigate(Screen.ReservationDetail(id))
+        ReservationOpenRequest.clear()
     }
 }
 
