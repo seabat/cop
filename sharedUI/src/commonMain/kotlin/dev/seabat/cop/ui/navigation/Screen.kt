@@ -81,6 +81,16 @@ sealed interface Screen {
         }
     }
 
+    /**
+     * Web ページの撮影。撮った画像は [dev.seabat.cop.ui.media.PageCaptureResult] で、開いた画面に返す
+     *
+     * @property url `https://` で始まる URL
+     */
+    @Serializable
+    data class PageCapture(
+        val url: String
+    ) : Screen
+
     @Serializable
     data object Settings : Screen
 

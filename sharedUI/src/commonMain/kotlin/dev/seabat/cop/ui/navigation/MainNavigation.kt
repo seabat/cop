@@ -23,7 +23,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import dev.seabat.cop.ui.components.AppTabBar
+import dev.seabat.cop.ui.media.PageCaptureResult
 import dev.seabat.cop.ui.notification.ReservationOpenRequest
+import dev.seabat.cop.ui.screens.capture.PageCaptureScreen
 import dev.seabat.cop.ui.screens.home.HomeScreen
 import dev.seabat.cop.ui.screens.report.detail.ReportDetailScreen
 import dev.seabat.cop.ui.screens.report.edit.ReportEditScreen
@@ -194,6 +196,16 @@ fun MainNavigation(modifier: Modifier = Modifier) {
                         } else {
                             navController.popBackStack<Screen.ReservationDetail>(inclusive = true)
                         }
+                    }
+                )
+            }
+            composable<Screen.PageCapture> { entry ->
+                PageCaptureScreen(
+                    url = entry.toRoute<Screen.PageCapture>().url,
+                    onBackClick = dropUnlessResumed { navController.popBackStack() },
+                    onCaptured = { imageBytes ->
+                        PageCaptureResult.set(imageBytes)
+                        navController.popBackStack<Screen.PageCapture>(inclusive = true)
                     }
                 )
             }
