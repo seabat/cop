@@ -5,29 +5,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.github.skydoves.navgraph.annotations.NavDestination
 import com.github.skydoves.navgraph.annotations.NavEdge
 import com.github.skydoves.navgraph.annotations.NavPreview
@@ -44,17 +36,14 @@ import dev.seabat.cop.ui.components.AddButton
 import dev.seabat.cop.ui.components.AppBar
 import dev.seabat.cop.ui.components.AppProgress
 import dev.seabat.cop.ui.components.EmptyState
+import dev.seabat.cop.ui.components.ReservationCard
 import dev.seabat.cop.ui.components.tabBarContentPadding
 import dev.seabat.cop.ui.navigation.Screen
 import dev.seabat.cop.ui.theme.CopTheme
-import dev.seabat.cop.ui.util.dateTimeText
-import kotlinx.coroutines.delay
+import dev.seabat.cop.ui.util.RefreshEffect
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import kotlin.time.Duration.Companion.seconds
-
-private val REFRESH_INTERVAL = 30.seconds
 
 @NavDestination(route = Screen.Reservation::class)
 @NavEdge(to = Screen.ReservationDetail::class, label = "予約の詳細へ")
@@ -68,17 +57,9 @@ fun ReservationScreen(
 ) {
     val status by viewModel.reservations.collectAsStateWithLifecycle()
     val bottomPadding = tabBarContentPadding()
-    val lifecycleOwner = LocalLifecycleOwner.current
 
-    // 画面を開いたままでも、日時を過ぎた予約を「レポート待ち」に移す
-    LaunchedEffect(viewModel, lifecycleOwner) {
-        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                viewModel.refresh()
-                delay(REFRESH_INTERVAL)
-            }
-        }
-    }
+    // 日時を過ぎた予約を「レポート待ち」に移す
+    RefreshEffect(onRefresh = viewModel::refresh)
 
     Column(modifier = modifier.fillMaxSize()) {
         AppBar(title = stringResource(Res.string.screen_reservation_title))
@@ -151,39 +132,6 @@ private fun LazyListScope.reservationSection(
     }
     items(items = reservations, key = { it.id }) { reservation ->
         ReservationCard(reservation = reservation, onClick = { goToDetail(reservation.id) })
-    }
-}
-
-@Composable
-private fun ReservationCard(reservation: Reservation, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Card(
-        onClick = onClick,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Text(
-                text = dateTimeText(reservation.dateTime),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                text = reservation.sweetsName,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = reservation.shopName,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
     }
 }
 
