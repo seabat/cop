@@ -1,16 +1,7 @@
 package dev.seabat.cop.ui.screens.report.edit
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,7 +9,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.skydoves.navgraph.annotations.NavDestination
 import com.github.skydoves.navgraph.annotations.NavPreview
@@ -31,11 +21,11 @@ import cop.sharedui.generated.resources.report_date_time
 import cop.sharedui.generated.resources.report_edit_title
 import cop.sharedui.generated.resources.report_rating
 import cop.sharedui.generated.resources.report_sweets_new_hint
-import cop.sharedui.generated.resources.save
 import dev.seabat.cop.domain.model.RunStatus
 import dev.seabat.cop.ui.components.AppBar
 import dev.seabat.cop.ui.components.AppProgress
 import dev.seabat.cop.ui.components.DateTimeInput
+import dev.seabat.cop.ui.components.EditFormLayout
 import dev.seabat.cop.ui.components.EmptyState
 import dev.seabat.cop.ui.components.FormTextField
 import dev.seabat.cop.ui.components.ImageInput
@@ -101,69 +91,53 @@ private fun ReportEditForm(
     val isImporting = importStatus is RunStatus.Loading
     val isSaving = saveStatus is RunStatus.Loading || saveStatus is RunStatus.Success
 
-    Column(modifier = modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)
-        ) {
-            ImageInput(
-                image = image.preview,
-                imageUrl = "",
-                emptyIcon = Res.drawable.cake_24px,
-                isImporting = isImporting,
-                importError = importStatus.message,
-                onImagePick = viewModel::importImage,
-                onUrlSubmit = viewModel::importImageFromUrl,
-                onRemoveClick = viewModel::removeImage
+    EditFormLayout(
+        canSave = form.canSave && !isImporting && !isSaving,
+        saveError = (saveStatus as? RunStatus.Error)?.message,
+        onSaveClick = viewModel::save,
+        modifier = modifier
+    ) {
+        ImageInput(
+            image = image.preview,
+            imageUrl = "",
+            emptyIcon = Res.drawable.cake_24px,
+            isImporting = isImporting,
+            importError = importStatus.message,
+            onImagePick = viewModel::importImage,
+            onUrlSubmit = viewModel::importImageFromUrl,
+            onRemoveClick = viewModel::removeImage
+        )
+        DateTimeInput(
+            label = stringResource(Res.string.report_date_time),
+            dateTime = form.dateTime,
+            onDateChange = { date -> viewModel.updateForm { it.copy(dateTime = it.dateTime.time.atDate(date)) } },
+            onTimeChange = { time -> viewModel.updateForm { it.copy(dateTime = it.dateTime.date.atTime(time)) } }
+        )
+        ShopAndSweetsInput(
+            value = form.names,
+            shops = shops,
+            sweets = sweets,
+            onChange = { change -> viewModel.updateForm { it.copy(names = change(it.names)) } },
+            newSweetsHint = stringResource(Res.string.report_sweets_new_hint)
+        )
+        Column {
+            Text(
+                text = stringResource(Res.string.report_rating),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            DateTimeInput(
-                label = stringResource(Res.string.report_date_time),
-                dateTime = form.dateTime,
-                onDateChange = { date -> viewModel.updateForm { it.copy(dateTime = it.dateTime.time.atDate(date)) } },
-                onTimeChange = { time -> viewModel.updateForm { it.copy(dateTime = it.dateTime.date.atTime(time)) } }
-            )
-            ShopAndSweetsInput(
-                value = form.names,
-                shops = shops,
-                sweets = sweets,
-                onChange = { change -> viewModel.updateForm { it.copy(names = change(it.names)) } },
-                newSweetsHint = stringResource(Res.string.report_sweets_new_hint)
-            )
-            Column {
-                Text(
-                    text = stringResource(Res.string.report_rating),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                RatingInput(
-                    rating = form.rating,
-                    onRatingChange = { rating -> viewModel.updateForm { it.copy(rating = rating) } },
-                    isClearable = false
-                )
-            }
-            FormTextField(
-                initialValue = form.comment,
-                onValueChange = { text -> viewModel.updateForm { it.copy(comment = text) } },
-                label = stringResource(Res.string.report_comment),
-                isSingleLine = false
+            RatingInput(
+                rating = form.rating,
+                onRatingChange = { rating -> viewModel.updateForm { it.copy(rating = rating) } },
+                isClearable = false
             )
         }
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            if (saveStatus is RunStatus.Error) {
-                Text(
-                    text = saveStatus.message.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-            Button(
-                onClick = viewModel::save,
-                enabled = form.canSave && !isImporting && !isSaving,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            ) {
-                Text(stringResource(Res.string.save))
-            }
-        }
+        FormTextField(
+            initialValue = form.comment,
+            onValueChange = { text -> viewModel.updateForm { it.copy(comment = text) } },
+            label = stringResource(Res.string.report_comment),
+            isSingleLine = false
+        )
     }
 }
 
