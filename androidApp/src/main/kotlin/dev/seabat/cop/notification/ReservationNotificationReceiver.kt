@@ -35,6 +35,8 @@ class ReservationNotificationReceiver : BroadcastReceiver() {
                 .setStyle(Notification.BigTextStyle().bigText(body))
                 .setContentIntent(createContentIntent(context, key, intent))
                 .setAutoCancel(true)
+                // 2つのアラームが同時に届くと取り消しが間に合わず、2回出すことがあるため、音は1回だけにする
+                .setOnlyAlertOnce(true)
                 .build()
         // 通知が許可されていなければ、何も表示されない
         notificationManager.notify(key, AndroidReservationNotificationDataSource.NOTIFICATION_ID, notification)
