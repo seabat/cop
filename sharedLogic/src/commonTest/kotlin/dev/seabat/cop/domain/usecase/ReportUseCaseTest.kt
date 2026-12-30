@@ -1,6 +1,7 @@
 package dev.seabat.cop.domain.usecase
 
 import dev.seabat.cop.data.repository.ReportRepository
+import dev.seabat.cop.data.repository.ReservationRepository
 import dev.seabat.cop.data.repository.ShopRepository
 import dev.seabat.cop.data.repository.SweetsRepository
 import dev.seabat.cop.domain.model.ImageChange
@@ -11,6 +12,7 @@ import dev.seabat.cop.domain.model.Sweets
 import dev.seabat.cop.fake.FakeImageRepository
 import dev.seabat.cop.fake.FakeImageStorageDataSource
 import dev.seabat.cop.fake.FakeReportDao
+import dev.seabat.cop.fake.FakeReservationDao
 import dev.seabat.cop.fake.FakeShopDao
 import dev.seabat.cop.fake.FakeSweetsDao
 import kotlinx.coroutines.flow.first
@@ -25,13 +27,15 @@ import kotlin.test.assertTrue
 class ReportUseCaseTest {
     private val shopDao = FakeShopDao()
     private val sweetsDao = FakeSweetsDao(shopDao)
-    private val dao = FakeReportDao(shopDao, sweetsDao)
+    private val reservationDao = FakeReservationDao(shopDao, sweetsDao)
+    private val dao = FakeReportDao(shopDao, sweetsDao, reservationDao)
     private val images = FakeImageRepository()
     private val storage = FakeImageStorageDataSource()
     private val shops = ShopRepository(shopDao, storage)
     private val sweets = SweetsRepository(sweetsDao, storage)
     private val repository = ReportRepository(dao, storage)
-    private val save = SaveReportUseCase(repository, shops, sweets, images)
+    private val reservations = ReservationRepository(reservationDao, storage)
+    private val save = SaveReportUseCase(repository, shops, sweets, reservations, images)
     private val replace = ImageChange.Replace(byteArrayOf(1))
     private val report =
         Report(dateTime = LocalDateTime(2026, 12, 29, 14, 0, 35), shopName = "店", sweetsName = "タルト", rating = 4)

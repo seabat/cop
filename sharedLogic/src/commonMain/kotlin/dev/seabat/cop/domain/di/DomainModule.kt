@@ -61,7 +61,7 @@ val useCaseModule =
         single<SetSweetsFavoriteUseCaseContract> { SetSweetsFavoriteUseCase(get()) }
         single<ObserveReportsUseCaseContract> { ObserveReportsUseCase(get()) }
         single<ObserveReportUseCaseContract> { ObserveReportUseCase(get()) }
-        single<SaveReportUseCaseContract> { SaveReportUseCase(get(), get(), get(), get()) }
+        single<SaveReportUseCaseContract> { SaveReportUseCase(get(), get(), get(), get(), get()) }
         single<DeleteReportUseCaseContract> { DeleteReportUseCase(get(), get()) }
         single<ObserveReservationsUseCaseContract> { ObserveReservationsUseCase(get()) }
         single<ObserveReservationUseCaseContract> { ObserveReservationUseCase(get()) }

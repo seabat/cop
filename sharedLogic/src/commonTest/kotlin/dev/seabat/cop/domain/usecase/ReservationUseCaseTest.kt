@@ -37,7 +37,7 @@ class ReservationUseCaseTest {
     private val images = FakeImageRepository()
     private val save = SaveReservationUseCase(repository, shops, sweets, images)
     private val saveReport =
-        SaveReportUseCase(ReportRepository(reportDao, storage), shops, sweets, images)
+        SaveReportUseCase(ReportRepository(reportDao, storage), shops, sweets, repository, images)
     private val reservation =
         Reservation(
             dateTime = LocalDateTime(2026, 12, 31, 14, 0, 35),
