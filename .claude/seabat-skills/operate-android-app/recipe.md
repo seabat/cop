@@ -10,12 +10,11 @@ UI 要素は `text` または `content-desc` で特定する。
 
 ## 起動手順（端末の決定 → ビルド・インストール → アプリ起動）
 
-標準端末はプロファイルの「プラットフォーム」節に従う（`Pixel_9` AVD）。
+標準端末はプロファイルの「プラットフォーム」節に従う（実機の `Pixel 7a`。ワイヤレスデバッグで接続する）。
 
 ```bash
-adb devices -l
-android emulator start Pixel_9                   # 未起動なら起動
-export ANDROID_SERIAL=<serial>                   # 必ず固定する（未設定だと接続中の全端末に入る）
+adb devices -l                                   # model:Pixel_7a の行の1列目が serial。adb の起動直後は出るまで数秒かかる
+export ANDROID_SERIAL='<serial>'                 # 必ず固定する（未設定だと接続中の全端末に入る）
 
 APK=androidApp/build/outputs/apk/debug/androidApp-debug.apk
 adb install -r "$APK"                            # APK がなければ ./gradlew :androidApp:assembleDebug
@@ -23,12 +22,23 @@ adb shell monkey -p dev.seabat.cop -c android.intent.category.LAUNCHER 1
 ```
 
 - パッケージ名（applicationId）: `dev.seabat.cop`
+- 標準端末はユーザーが普段使う実機のため、操作の前に `adb shell getevent -lt` に `BTN_TOUCH` が出ないことで、指のタッチが
+  入っていないかを確かめる。使用中なら終わるまで操作しない。タップの前には、COP が前面にあることも確かめる
+- 無線の adb は一時的に切れることがある。操作の前に `adb get-state` が `device` になるまで待つ
+- 画面の向き・サイズの変更や WebView の無効化など、端末の設定を変える確認は、実機ではなくエミュレータで行う。
+  `emulator -avd Medium_Tablet -read-only -no-snapshot` で起動すると、変更が AVD に残らない（`Pixel_9` はパターンロックがあるため使えない）
 - iOS の `xcodebuild` は内部で Gradle を呼ぶため、同時に Gradle を動かさない
-- **`Pixel_9` にパターンロックがかかっていると操作できない**（2026-12-29 に発生）。`dumpsys lock_settings` の
-  `CredentialType` が `NONE` 以外なら、エージェントは解除せずユーザーに確認する。ロック中に再起動すると、解除するまで
-  アプリが見えず `Activity class ... does not exist` になる
-- 起動が遅いときは `emulator -avd <名前> -gpu host` で起動する（ソフトウェア描画だと起動に約160秒かかった）
+- `adb devices -l` に出ないときは、ペア設定・接続をエージェントが行わず、ユーザーに依頼する（同じ Wi-Fi につなぎ、
+  開発者向けオプションの「ワイヤレス デバッグ」をオンにする）。つながらなければ環境起因として報告する
+- **Wi-Fi や機内モードを切り替えない**（adb の接続も切れるため）。通信できないときの確認は、やり方をユーザーに相談する
+- **既存の記録を消さない**: アンインストールと `pm clear` をしない。`adb install -r` で入らなければ（署名の不一致など）、
+  そこで止まってユーザーに確認する
+- **画面がロックされていると操作できない**。エージェントは解除せずユーザーに依頼する。ロック中に再起動すると、解除するまで
+  アプリが見えず `Activity class ... does not exist` になる（2026-12-29 に `Pixel_9` AVD で発生）
 - 日本語は `adb shell input text` で入力できない。テストの入力値は ASCII に置き換える
+- 日本語キーボードでは、送った英字や URL が全角やかなになることがある。送った後は入力候補の先頭を押し、欄の文字を
+  確かめてから保存する
+- 数秒で消える表示は `adb shell screenrecord` で録画してコマを確かめる（1枚ずつの撮影では取りこぼす）。端末の録画ファイルは消す
 
 ## 画面遷移マップ
 
@@ -77,6 +87,7 @@ adb shell monkey -p dev.seabat.cop -c android.intent.category.LAUNCHER 1
 - キーボードが日本語だと、送った英字はかなに変換される。アプリの言語を `en-US` にしてから入力する
 - 通知の許可は、予約を初めて保存するときに求められる。どちらを選んでも予約は保存される
 - 通知は前日の20時と2時間前に出る。過ぎた時刻の分は登録されない
+- 実機では通知が指定時刻より数分遅れることがある。10分ほど待つ前提で、通知が出たことを確かめてから次の操作に進む
 - 登録済みの通知は `adb shell dumpsys alarm | grep -A4 "walarm\*:dev.seabat.cop"` で見る。1つの通知につき2件ある（先に届いたほうで出し、もう片方は取り消す）
 - 時計を通知の5秒前に進めると、すぐに通知が出る。アプリを `force-stop` すると OS がアラームを消すため、
   止まった状態は `adb shell run-as dev.seabat.cop kill -9 <pid>` で作る
@@ -104,8 +115,10 @@ adb shell monkey -p dev.seabat.cop -c android.intent.category.LAUNCHER 1
 ## お店の登録・編集
 
 - 保存すると、登録は一覧へ、編集は詳細へ戻る。店名が空の間は `保存` を押せない
-- 画像は `写真`・`カメラ`・`URL` のどれかから取り込む。取り込むと `画像を外す` が出る
-- `URL` は https の画像だけを受け付ける。確認には `https://www.gstatic.com/webp/gallery/1.jpg` を使える
+- 画像は `写真`・`カメラ`・`画像URL` のどれかから取り込む。取り込むと `画像を外す` が出る
+- `画像URL` は https の画像だけを受け付ける。確認には `https://www.gstatic.com/webp/gallery/1.jpg` を使える
 - 写真の選択画面は英語表示で、写真を選んだ後に `Done` を押す。カメラは `Shutter` → `Done`
+- お店の詳細は画面の中ほどに `お店のページを開く` の行がある。ダイアログの `閉じる` の位置を続けて押さず、
+  ダイアログがあることを確かめてから押す（閉じた後に押すとブラウザが開く）
 - キーボードを閉じるには戻るキーを1回押す（出ていないときに押すと前の画面に戻る）
 - 保存した画像は `adb shell run-as dev.seabat.cop ls files/images` で確認できる（お店やスイーツを削除すると消える）

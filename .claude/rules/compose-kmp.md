@@ -23,6 +23,11 @@ is RunStatus.Success -> onCompleted()
 State などをキーに含めると、処理が途中で打ち切られ続ける（ramen-note で一覧の自動スクロールが壊れた事例）。
 キーは「処理をやり直すべき入力」だけにし、途中の状態は処理の中で待つ・読む。
 
+## AndroidView に置く View は枠で切り取る
+
+`AndroidView` は中身を枠で切り取らない。自分で背景を塗る View（`WebView` など）は枠の外まで描かれ、周りの部品を
+隠すことがある（ページが描かれる前の白い背景で、タイトルと「戻る」が隠れた事例）。`Modifier.clipToBounds()` を付ける。
+
 ## コルーチンのスコープ
 
 - `GlobalScope` を使わない。ViewModel では `viewModelScope`、Composable では `LaunchedEffect` /
@@ -54,3 +59,4 @@ ViewModel・コルーチンを扱うもの（`@Composable`・`LaunchedEffect`・
 | CK-5 | 推奨 | 引数から計算する値の `remember` に、その引数がキーとして含まれている |
 | CK-6 | 推奨 | 重い処理・I/O がメインスレッドで実行されていない |
 | CK-7 | 推奨 | `LazyColumn` / `LazyRow` の `items` に安定した `key` を渡している |
+| CK-8 | 推奨 | `AndroidView` に自分で背景を塗る View（`WebView` など）を置くとき、`clipToBounds()` を付けている |

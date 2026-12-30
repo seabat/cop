@@ -154,7 +154,7 @@
     <string name="image_none">画像なし</string>
     <string name="image_pick">写真</string>
     <string name="image_camera">カメラ</string>
-    <string name="image_url">URL</string>
+    <string name="image_url">画像URL</string>
     <string name="image_remove">画像を外す</string>
     <string name="image_url_title">URL から画像を取り込む</string>
     <string name="image_url_label">画像の URL</string>
@@ -162,4 +162,12 @@
     <string name="image_error_read">写真を読み込めませんでした</string>
     <string name="camera_error_permission">カメラが許可されていません。設定アプリで許可してください</string>
     <string name="camera_error_unavailable">カメラを使えません</string>
+
+    <!-- お店の URL のページから画像を作る -->
+    <string name="page_capture_message">お店のページから画像を作っています</string>
+    <string name="page_capture_skip">画像を付けずに終える</string>
+    <string name="page_capture_failed">お店は保存しました。%1$s</string>
+    <string name="page_capture_error_load">お店のページを開けないため、画像を作れませんでした。URL と通信状態を確認してください</string>
+    <string name="page_capture_error_timeout">お店のページが時間内に表示されないため、画像を作れませんでした</string>
+    <string name="page_capture_error_capture">お店のページから画像を作れませんでした</string>
 </resources>
