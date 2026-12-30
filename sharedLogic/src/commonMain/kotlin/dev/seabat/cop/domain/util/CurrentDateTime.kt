@@ -1,4 +1,4 @@
-package dev.seabat.cop.ui.util
+package dev.seabat.cop.domain.util
 
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZoneContext

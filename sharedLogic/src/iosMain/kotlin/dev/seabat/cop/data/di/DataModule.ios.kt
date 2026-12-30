@@ -8,6 +8,8 @@ import dev.seabat.cop.data.datasource.ImageProcessorDataSourceContract
 import dev.seabat.cop.data.datasource.ImageStorageDataSourceContract
 import dev.seabat.cop.data.datasource.IosImageProcessorDataSource
 import dev.seabat.cop.data.datasource.IosImageStorageDataSource
+import dev.seabat.cop.data.datasource.IosReservationNotificationDataSource
+import dev.seabat.cop.data.datasource.ReservationNotificationDataSourceContract
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.darwin.Darwin
 import io.ktor.client.plugins.HttpTimeout
@@ -25,6 +27,7 @@ actual val dataSourceModule =
         single<ImageStorageDataSourceContract> { IosImageStorageDataSource() }
         single<ImageProcessorDataSourceContract> { IosImageProcessorDataSource() }
         single<ImageDownloadDataSourceContract> { ImageDownloadDataSource(get()) }
+        single<ReservationNotificationDataSourceContract> { IosReservationNotificationDataSource() }
     }
 
 actual val factoryModule =

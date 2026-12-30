@@ -3,6 +3,10 @@
 
     <!-- 画像を URL から取り込むために使う -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 予約の通知を出すために使う -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 再起動で消えた通知のアラームを、登録し直すために使う -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".CopApplication"
@@ -22,6 +26,25 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- 時刻になったら、予約の通知を出す -->
+        <receiver
+            android:name=".notification.ReservationNotificationReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="dev.seabat.cop.action.RESERVATION_NOTIFICATION" />
+            </intent-filter>
+        </receiver>
+        <!-- 端末の再起動・アプリの更新・時計の変更の後に、予約の通知を登録し直す -->
+        <receiver
+            android:name=".notification.ReservationNotificationSyncReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
         <!-- 撮影した写真の保存先を、カメラアプリに渡すために使う -->
         <provider
             android:name="androidx.core.content.FileProvider"

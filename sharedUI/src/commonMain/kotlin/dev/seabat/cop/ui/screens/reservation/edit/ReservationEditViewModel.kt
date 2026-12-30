@@ -10,8 +10,8 @@ import dev.seabat.cop.domain.usecase.ObserveReservationUseCaseContract
 import dev.seabat.cop.domain.usecase.ObserveShopsUseCaseContract
 import dev.seabat.cop.domain.usecase.ObserveSweetsListUseCaseContract
 import dev.seabat.cop.domain.usecase.SaveReservationUseCaseContract
+import dev.seabat.cop.domain.util.currentDateTime
 import dev.seabat.cop.ui.navigation.Screen
-import dev.seabat.cop.ui.util.currentDateTime
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
