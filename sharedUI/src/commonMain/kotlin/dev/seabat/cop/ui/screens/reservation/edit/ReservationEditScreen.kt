@@ -1,25 +1,13 @@
 package dev.seabat.cop.ui.screens.reservation.edit
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.skydoves.navgraph.annotations.NavDestination
 import com.github.skydoves.navgraph.annotations.NavPreview
@@ -28,13 +16,13 @@ import cop.sharedui.generated.resources.event_24px
 import cop.sharedui.generated.resources.reservation_add_title
 import cop.sharedui.generated.resources.reservation_date_time
 import cop.sharedui.generated.resources.reservation_edit_title
-import cop.sharedui.generated.resources.save
 import cop.sharedui.generated.resources.shop_phone
 import cop.sharedui.generated.resources.sweets_url
 import dev.seabat.cop.domain.model.RunStatus
 import dev.seabat.cop.ui.components.AppBar
 import dev.seabat.cop.ui.components.AppProgress
 import dev.seabat.cop.ui.components.DateTimeInput
+import dev.seabat.cop.ui.components.EditFormLayout
 import dev.seabat.cop.ui.components.EmptyState
 import dev.seabat.cop.ui.components.FormTextField
 import dev.seabat.cop.ui.components.ShopAndSweetsInput
@@ -98,57 +86,41 @@ private fun ReservationEditForm(
     // 通知の許可を求めてから保存する。断られても保存はする
     val saveWithPermission = rememberNotificationPermissionRequest(onFinished = viewModel::save)
 
-    Column(modifier = modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)
-        ) {
-            DateTimeInput(
-                label = stringResource(Res.string.reservation_date_time),
-                dateTime = form.dateTime,
-                onDateChange = { date -> viewModel.updateForm { it.copy(dateTime = it.dateTime.time.atDate(date)) } },
-                onTimeChange = { time -> viewModel.updateForm { it.copy(dateTime = it.dateTime.date.atTime(time)) } }
-            )
-            ShopAndSweetsInput(
-                value = form.names,
-                shops = shops,
-                sweets = sweets,
-                onChange = { change ->
-                    // 電話番号の入力欄は自分で文字を持つため、お店に合わせて変わったときは入れ直す
-                    val phoneNumber = form.withNames(change(form.names), shops).phoneNumber
-                    if (phoneNumber != form.phoneNumber) phoneNumberState.replace(phoneNumber)
-                    viewModel.updateForm { it.withNames(change(it.names), shops) }
-                }
-            )
-            FormTextField(
-                state = phoneNumberState,
-                onValueChange = { text -> viewModel.updateForm { it.copy(phoneNumber = text) } },
-                label = stringResource(Res.string.shop_phone),
-                keyboardType = KeyboardType.Phone
-            )
-            FormTextField(
-                initialValue = form.url,
-                onValueChange = { text -> viewModel.updateForm { it.copy(url = text) } },
-                label = stringResource(Res.string.sweets_url),
-                keyboardType = KeyboardType.Uri
-            )
-        }
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            if (saveStatus is RunStatus.Error) {
-                Text(
-                    text = saveStatus.message.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error
-                )
+    EditFormLayout(
+        canSave = form.canSave && !isSaving,
+        saveError = (saveStatus as? RunStatus.Error)?.message,
+        onSaveClick = saveWithPermission,
+        modifier = modifier
+    ) {
+        DateTimeInput(
+            label = stringResource(Res.string.reservation_date_time),
+            dateTime = form.dateTime,
+            onDateChange = { date -> viewModel.updateForm { it.copy(dateTime = it.dateTime.time.atDate(date)) } },
+            onTimeChange = { time -> viewModel.updateForm { it.copy(dateTime = it.dateTime.date.atTime(time)) } }
+        )
+        ShopAndSweetsInput(
+            value = form.names,
+            shops = shops,
+            sweets = sweets,
+            onChange = { change ->
+                // 電話番号の入力欄は自分で文字を持つため、お店に合わせて変わったときは入れ直す
+                val phoneNumber = form.withNames(change(form.names), shops).phoneNumber
+                if (phoneNumber != form.phoneNumber) phoneNumberState.replace(phoneNumber)
+                viewModel.updateForm { it.withNames(change(it.names), shops) }
             }
-            Button(
-                onClick = saveWithPermission,
-                enabled = form.canSave && !isSaving,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            ) {
-                Text(stringResource(Res.string.save))
-            }
-        }
+        )
+        FormTextField(
+            state = phoneNumberState,
+            onValueChange = { text -> viewModel.updateForm { it.copy(phoneNumber = text) } },
+            label = stringResource(Res.string.shop_phone),
+            keyboardType = KeyboardType.Phone
+        )
+        FormTextField(
+            initialValue = form.url,
+            onValueChange = { text -> viewModel.updateForm { it.copy(url = text) } },
+            label = stringResource(Res.string.sweets_url),
+            keyboardType = KeyboardType.Uri
+        )
     }
 }
 
