@@ -40,6 +40,7 @@ import cop.sharedui.generated.resources.event_24px
 import cop.sharedui.generated.resources.link_24px
 import cop.sharedui.generated.resources.report_add
 import cop.sharedui.generated.resources.report_sweets
+import cop.sharedui.generated.resources.reservation_capture_image
 import cop.sharedui.generated.resources.reservation_date_time
 import cop.sharedui.generated.resources.reservation_delete_message
 import cop.sharedui.generated.resources.reservation_delete_title
@@ -52,6 +53,7 @@ import dev.seabat.cop.domain.model.Reservation
 import dev.seabat.cop.domain.model.RunStatus
 import dev.seabat.cop.ui.components.AppBar
 import dev.seabat.cop.ui.components.AppProgress
+import dev.seabat.cop.ui.components.CapturedPageImage
 import dev.seabat.cop.ui.components.ConfirmDialog
 import dev.seabat.cop.ui.components.DetailItem
 import dev.seabat.cop.ui.components.EmptyState
@@ -205,6 +207,13 @@ private fun ReservationDetail(
                     label = stringResource(Res.string.report_sweets),
                     value = reservation.sweetsName,
                     onClick = { goToSweetsDetail(sweetsId) }
+                )
+            }
+            reservation.imagePath?.let { imagePath ->
+                CapturedPageImage(
+                    image = imagePath,
+                    contentDescription = stringResource(Res.string.reservation_capture_image),
+                    modifier = Modifier.padding(16.dp)
                 )
             }
         }
