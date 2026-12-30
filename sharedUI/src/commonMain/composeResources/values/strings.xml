@@ -154,7 +154,7 @@
     <string name="image_none">画像なし</string>
     <string name="image_pick">写真</string>
     <string name="image_camera">カメラ</string>
-    <string name="image_url">URL</string>
+    <string name="image_url">画像URL</string>
     <string name="image_remove">画像を外す</string>
     <string name="image_url_title">URL から画像を取り込む</string>
     <string name="image_url_label">画像の URL</string>

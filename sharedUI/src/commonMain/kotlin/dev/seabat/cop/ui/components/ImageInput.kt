@@ -56,7 +56,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * 画像の入力。写真・カメラ・URL のどれかから取り込む
+ * 画像の入力。写真・カメラ・画像URL のどれかから取り込む
  *
  * @param image 表示する画像（ファイルのパスか、画像のデータ）
  * @param imageUrl 今の画像を URL から取り込んだときの、取り込み元
