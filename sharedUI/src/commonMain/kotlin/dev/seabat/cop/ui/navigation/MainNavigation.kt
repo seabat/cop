@@ -60,7 +60,19 @@ fun MainNavigation(modifier: Modifier = Modifier) {
             composable<Screen.Home> {
                 HomeScreen(
                     // 画面が切り替わる途中の連打で、二重に遷移しないようにする
-                    goToSettings = dropUnlessResumed { navController.navigate(Screen.Settings) }
+                    goToSettings = dropUnlessResumed { navController.navigate(Screen.Settings) },
+                    goToReservationList = dropUnlessResumed { navController.navigateToTab(MainTab.RESERVATION) },
+                    goToReservationDetail = { reservationId ->
+                        navController.navigate(Screen.ReservationDetail(reservationId)) { launchSingleTop = true }
+                    },
+                    goToReservationAdd = dropUnlessResumed { navController.navigate(Screen.ReservationEdit()) },
+                    goToReportDetail = { reportId ->
+                        navController.navigate(Screen.ReportDetail(reportId)) { launchSingleTop = true }
+                    },
+                    goToReportAdd = dropUnlessResumed { navController.navigate(Screen.ReportEdit()) },
+                    goToSweetsDetail = { sweetsId ->
+                        navController.navigate(Screen.SweetsDetail(sweetsId)) { launchSingleTop = true }
+                    }
                 )
             }
             composable<Screen.Reservation> {

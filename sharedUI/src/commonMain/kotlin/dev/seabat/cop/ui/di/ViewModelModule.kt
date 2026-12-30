@@ -1,5 +1,6 @@
 package dev.seabat.cop.ui.di
 
+import dev.seabat.cop.ui.screens.home.HomeViewModel
 import dev.seabat.cop.ui.screens.report.detail.ReportDetailViewModel
 import dev.seabat.cop.ui.screens.report.edit.ReportEditViewModel
 import dev.seabat.cop.ui.screens.report.list.ReportListViewModel
@@ -18,6 +19,7 @@ import org.koin.dsl.module
 
 val viewModelModule =
     module {
+        viewModel { HomeViewModel(get(), get(), get()) }
         viewModel { SweetsListViewModel(get(), get(), get()) }
         // 記録の ID は画面から渡す
         viewModel { params -> SweetsDetailViewModel(params.get(), get(), get(), get()) }
