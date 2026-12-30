@@ -14,7 +14,11 @@ interface ShopEditViewModelContract {
     /** 画像の取り込み */
     val importStatus: StateFlow<RunStatus<Unit>>
 
+    /** お店の保存。画像を作っている間は [RunStatus.Loading] のままで、[RunStatus.Success] になったら画面を閉じる */
     val saveStatus: StateFlow<RunStatus<Long>>
+
+    /** お店の URL のページから画像を作る処理。作らないときは null */
+    val pageCapture: StateFlow<ShopPageCapture?>
 
     /** 入力内容を変える。[update] には最新の入力内容を渡す */
     fun updateForm(update: (ShopForm) -> ShopForm)
@@ -26,5 +30,14 @@ interface ShopEditViewModelContract {
 
     fun removeImage()
 
+    /** お店を保存する。画像がなくお店の URL があれば、続けて [pageCapture] で画像を作る */
     fun save()
+
+    /** ページから作った画像を、保存済みのお店に付ける */
+    fun onPageCaptured(imageBytes: ByteArray)
+
+    fun onPageCaptureFailed(message: String)
+
+    /** 画像を付けずに終える。作るのをやめたときと、作れなかった知らせを閉じたときに呼ぶ */
+    fun finishWithoutImage()
 }

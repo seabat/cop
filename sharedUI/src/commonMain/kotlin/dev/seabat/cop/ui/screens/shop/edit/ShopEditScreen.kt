@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.skydoves.navgraph.annotations.NavDestination
 import com.github.skydoves.navgraph.annotations.NavPreview
 import cop.sharedui.generated.resources.Res
+import cop.sharedui.generated.resources.page_capture_failed
 import cop.sharedui.generated.resources.save
 import cop.sharedui.generated.resources.shop_add_title
 import cop.sharedui.generated.resources.shop_area
@@ -41,7 +42,9 @@ import dev.seabat.cop.ui.components.AppProgress
 import dev.seabat.cop.ui.components.EmptyState
 import dev.seabat.cop.ui.components.FormTextField
 import dev.seabat.cop.ui.components.ImageInput
+import dev.seabat.cop.ui.components.MessageDialog
 import dev.seabat.cop.ui.components.RatingInput
+import dev.seabat.cop.ui.components.WebPageCapturePanel
 import dev.seabat.cop.ui.navigation.Screen
 import dev.seabat.cop.ui.theme.CopTheme
 import org.jetbrains.compose.resources.stringResource
@@ -64,6 +67,7 @@ fun ShopEditScreen(
 ) {
     val loadStatus by viewModel.loadStatus.collectAsStateWithLifecycle()
     val saveStatus by viewModel.saveStatus.collectAsStateWithLifecycle()
+    val pageCapture by viewModel.pageCapture.collectAsStateWithLifecycle()
     val isNew = shopId == Screen.ShopEdit.NEW_SHOP_ID
 
     LaunchedEffect(saveStatus) {
@@ -78,8 +82,27 @@ fun ShopEditScreen(
         when (val current = loadStatus) {
             is RunStatus.Idle, is RunStatus.Loading -> AppProgress()
             is RunStatus.Error -> EmptyState(icon = Res.drawable.store_24px, message = current.message.orEmpty())
-            is RunStatus.Success -> ShopEditForm(viewModel = viewModel, saveStatus = saveStatus)
+            is RunStatus.Success -> {
+                // お店は保存済みなので、画像を作っている間は入力欄を残さない
+                when (val capture = pageCapture) {
+                    is ShopPageCapture.Capturing ->
+                        WebPageCapturePanel(
+                            url = capture.url,
+                            onCaptured = viewModel::onPageCaptured,
+                            onFailed = viewModel::onPageCaptureFailed,
+                            onSkipClick = viewModel::finishWithoutImage
+                        )
+                    else -> ShopEditForm(viewModel = viewModel, saveStatus = saveStatus)
+                }
+            }
         }
+    }
+
+    (pageCapture as? ShopPageCapture.Failed)?.let {
+        MessageDialog(
+            message = stringResource(Res.string.page_capture_failed, it.message),
+            onDismiss = viewModel::finishWithoutImage
+        )
     }
 }
 

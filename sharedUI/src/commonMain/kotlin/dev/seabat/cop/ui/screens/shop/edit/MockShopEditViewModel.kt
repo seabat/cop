@@ -11,6 +11,7 @@ class MockShopEditViewModel : ShopEditViewModelContract {
     override val loadStatus: StateFlow<RunStatus<Unit>> = MutableStateFlow(RunStatus.Success(Unit))
     override val importStatus: StateFlow<RunStatus<Unit>> = MutableStateFlow(RunStatus.Idle())
     override val saveStatus: StateFlow<RunStatus<Long>> = MutableStateFlow(RunStatus.Idle())
+    override val pageCapture: StateFlow<ShopPageCapture?> = MutableStateFlow(null)
 
     override fun updateForm(update: (ShopForm) -> ShopForm) = Unit
 
@@ -21,4 +22,10 @@ class MockShopEditViewModel : ShopEditViewModelContract {
     override fun removeImage() = Unit
 
     override fun save() = Unit
+
+    override fun onPageCaptured(imageBytes: ByteArray) = Unit
+
+    override fun onPageCaptureFailed(message: String) = Unit
+
+    override fun finishWithoutImage() = Unit
 }
