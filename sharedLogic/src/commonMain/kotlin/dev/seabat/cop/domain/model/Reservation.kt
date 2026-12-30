@@ -12,6 +12,7 @@ import kotlinx.datetime.LocalDateTime
  * @property sweetsId スイーツの ID。登録済みのスイーツにつながっていなければ null
  * @property sweetsName スイーツ名。[sweetsId] があれば、読み出したときのスイーツの最新の名前
  * @property url スイーツの URL
+ * @property imagePath 予約画面を撮った画像の絶対パス。読み出したときだけ値が入り、保存時には使わない
  */
 data class Reservation(
     val id: Long = 0,
@@ -21,5 +22,6 @@ data class Reservation(
     val sweetsId: Long? = null,
     val sweetsName: String,
     val phoneNumber: String = "",
-    val url: String = ""
+    val url: String = "",
+    val imagePath: String? = null
 )

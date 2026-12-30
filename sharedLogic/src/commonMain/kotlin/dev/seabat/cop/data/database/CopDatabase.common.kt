@@ -28,7 +28,7 @@ const val DATABASE_FILE_NAME = "cop.db"
         ReportEntity::class,
         ReservationEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 @ConstructedBy(CopDatabaseConstructor::class)

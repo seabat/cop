@@ -33,10 +33,11 @@ class ReservationUseCaseTest {
     private val storage = FakeImageStorageDataSource()
     private val shops = ShopRepository(shopDao, storage)
     private val sweets = SweetsRepository(sweetsDao, storage)
-    private val repository = ReservationRepository(dao)
-    private val save = SaveReservationUseCase(repository, shops, sweets)
+    private val repository = ReservationRepository(dao, storage)
+    private val images = FakeImageRepository()
+    private val save = SaveReservationUseCase(repository, shops, sweets, images)
     private val saveReport =
-        SaveReportUseCase(ReportRepository(reportDao, storage), shops, sweets, FakeImageRepository())
+        SaveReportUseCase(ReportRepository(reportDao, storage), shops, sweets, images)
     private val reservation =
         Reservation(
             dateTime = LocalDateTime(2026, 12, 31, 14, 0, 35),
@@ -48,7 +49,7 @@ class ReservationUseCaseTest {
     private val report = Report(dateTime = reservation.dateTime, shopName = "店", sweetsName = "タルト", rating = 4)
 
     private suspend fun register(reservation: Reservation) =
-        assertIs<RunStatus.Success<Long>>(save(reservation)).data!!
+        assertIs<RunStatus.Success<Long>>(save(reservation, ImageChange.Keep)).data!!
 
     private suspend fun find(id: Long) = ObserveReservationUseCase(repository)(id).first().data
 
@@ -75,8 +76,8 @@ class ReservationUseCaseTest {
 
     @Test
     fun 必須の入力が足りなければ保存しない() = runTest {
-        assertIs<RunStatus.Error<Long>>(save(reservation.copy(shopName = " ")))
-        assertIs<RunStatus.Error<Long>>(save(reservation.copy(sweetsName = " ")))
+        assertIs<RunStatus.Error<Long>>(save(reservation.copy(shopName = " "), ImageChange.Keep))
+        assertIs<RunStatus.Error<Long>>(save(reservation.copy(sweetsName = " "), ImageChange.Keep))
         assertTrue(dao.reservations.value.isEmpty())
     }
 
@@ -90,15 +91,15 @@ class ReservationUseCaseTest {
         register(reservation.copy(id = id, dateTime = LocalDateTime(2026, 12, 1, 9, 0)))
         assertEquals(listOf("タルト", "プリン"), observe().first().data?.map { it.sweetsName })
 
-        assertIs<RunStatus.Success<Unit>>(DeleteReservationUseCase(repository)(id))
+        assertIs<RunStatus.Success<Unit>>(DeleteReservationUseCase(repository, images)(id))
         assertIs<RunStatus.Error<Reservation>>(ObserveReservationUseCase(repository)(id).first())
     }
 
     @Test
     fun 失敗したらエラーを返す() = runTest {
         dao.isBroken = true
-        assertIs<RunStatus.Error<Long>>(save(reservation))
-        assertIs<RunStatus.Error<Unit>>(DeleteReservationUseCase(repository)(1))
+        assertIs<RunStatus.Error<Long>>(save(reservation, ImageChange.Keep))
+        assertIs<RunStatus.Error<Unit>>(DeleteReservationUseCase(repository, images)(1))
     }
 
     @Test

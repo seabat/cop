@@ -10,12 +10,15 @@ interface ReservationRepositoryContract {
     /** 該当する予約がなければ null を流す */
     fun observeReservation(id: Long): Flow<Reservation?>
 
+    /** 保存している画像のファイル名を返す。画像がないか、予約がなければ null */
+    suspend fun findImageFileName(id: Long): String?
+
     /**
      * 予約を登録・更新する。[Reservation.id] が 0 なら登録する
      *
      * @return 予約の ID
      */
-    suspend fun save(reservation: Reservation): Long
+    suspend fun save(reservation: Reservation, imageFileName: String?): Long
 
     suspend fun delete(id: Long)
 }

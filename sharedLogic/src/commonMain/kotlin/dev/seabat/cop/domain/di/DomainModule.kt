@@ -65,8 +65,8 @@ val useCaseModule =
         single<DeleteReportUseCaseContract> { DeleteReportUseCase(get(), get()) }
         single<ObserveReservationsUseCaseContract> { ObserveReservationsUseCase(get()) }
         single<ObserveReservationUseCaseContract> { ObserveReservationUseCase(get()) }
-        single<SaveReservationUseCaseContract> { SaveReservationUseCase(get(), get(), get()) }
-        single<DeleteReservationUseCaseContract> { DeleteReservationUseCase(get()) }
+        single<SaveReservationUseCaseContract> { SaveReservationUseCase(get(), get(), get(), get()) }
+        single<DeleteReservationUseCaseContract> { DeleteReservationUseCase(get(), get()) }
         single<SyncReservationNotificationsUseCaseContract> { SyncReservationNotificationsUseCase(get(), get()) }
         single<ObserveCategoriesUseCaseContract> { ObserveCategoriesUseCase(get()) }
         single<SaveCategoryUseCaseContract> { SaveCategoryUseCase(get()) }

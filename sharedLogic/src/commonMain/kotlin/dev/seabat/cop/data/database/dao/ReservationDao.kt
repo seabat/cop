@@ -31,6 +31,9 @@ interface ReservationDao {
     @Query("DELETE FROM reservations WHERE id = :id")
     suspend fun deleteById(id: Long)
 
+    @Query("SELECT * FROM reservations WHERE id = :id")
+    suspend fun findById(id: Long): ReservationEntity?
+
     @Query("$SELECT_WITH_NAMES WHERE reservations.id = :id")
     fun observeById(id: Long): Flow<ReservationWithNames?>
 

@@ -1,6 +1,7 @@
 package dev.seabat.cop.ui.screens.reservation
 
 import androidx.lifecycle.SavedStateHandle
+import dev.seabat.cop.domain.model.ImageChange
 import dev.seabat.cop.domain.model.Reservation
 import dev.seabat.cop.domain.model.RunStatus
 import dev.seabat.cop.domain.model.Shop
@@ -69,7 +70,7 @@ class ReservationViewModelTest {
             handle,
             observeReservation,
             object : SaveReservationUseCaseContract {
-                override suspend fun invoke(reservation: Reservation): RunStatus<Long> {
+                override suspend fun invoke(reservation: Reservation, imageChange: ImageChange): RunStatus<Long> {
                     saved += reservation
                     return RunStatus.Success(3)
                 }

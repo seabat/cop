@@ -3,6 +3,7 @@ package dev.seabat.cop.ui.screens.reservation.edit
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.seabat.cop.domain.model.ImageChange
 import dev.seabat.cop.domain.model.RunStatus
 import dev.seabat.cop.domain.model.Shop
 import dev.seabat.cop.domain.model.Sweets
@@ -90,7 +91,7 @@ class ReservationEditViewModel(
         if (isSaving || !_form.value.canSave) return
         _saveStatus.value = RunStatus.Loading()
         viewModelScope.launch {
-            _saveStatus.value = saveReservationUseCase(_form.value.toReservation(reservationId))
+            _saveStatus.value = saveReservationUseCase(_form.value.toReservation(reservationId), ImageChange.Keep)
         }
     }
 

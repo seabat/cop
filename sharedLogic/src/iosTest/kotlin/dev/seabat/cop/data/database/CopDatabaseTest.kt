@@ -246,7 +246,8 @@ class CopDatabaseTest {
             sweetsId = null,
             sweetsName = "タルト",
             phoneNumber = "",
-            url = ""
+            url = "",
+            imageFileName = null
         )
 
     private fun report(dateTime: String, rating: Int = 3) =

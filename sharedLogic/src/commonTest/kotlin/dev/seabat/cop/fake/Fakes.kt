@@ -179,6 +179,8 @@ class FakeReservationDao(
         reservations.value = reservations.value.filterNot { it.id == id }
     }
 
+    override suspend fun findById(id: Long) = reservations.value.find { it.id == id }
+
     override fun observeById(id: Long): Flow<ReservationWithNames?> =
         observeAll().map { list -> list.find { it.reservation.id == id } }
 
