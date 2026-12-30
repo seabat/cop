@@ -12,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.NavController
@@ -109,7 +110,14 @@ fun MainNavigation(modifier: Modifier = Modifier) {
                 ReservationEditScreen(
                     reservationId = entry.toRoute<Screen.ReservationEdit>().reservationId,
                     onBackClick = dropUnlessResumed { navController.popBackStack() },
-                    onCompleted = { navController.popBackStack<Screen.ReservationEdit>(inclusive = true) }
+                    onCompleted = { navController.popBackStack<Screen.ReservationEdit>(inclusive = true) },
+                    goToPageCapture = { url ->
+                        // 閉じる途中で開くと、撮った画像の受け取り手がいなくなり、次に開いた別の予約に入ってしまう
+                        if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                            PageCaptureResult.clear()
+                            navController.navigate(Screen.PageCapture(url)) { launchSingleTop = true }
+                        }
+                    }
                 )
             }
             composable<Screen.Sweets> {

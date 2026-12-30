@@ -6,7 +6,9 @@ import dev.seabat.cop.domain.model.Reservation
 import dev.seabat.cop.domain.model.RunStatus
 import dev.seabat.cop.domain.model.Shop
 import dev.seabat.cop.domain.model.Sweets
+import dev.seabat.cop.domain.usecase.ConvertImageUseCaseContract
 import dev.seabat.cop.domain.usecase.DeleteReservationUseCaseContract
+import dev.seabat.cop.domain.usecase.DownloadImageUseCaseContract
 import dev.seabat.cop.domain.usecase.ObserveReservationUseCaseContract
 import dev.seabat.cop.domain.usecase.ObserveReservationsUseCaseContract
 import dev.seabat.cop.domain.usecase.ObserveShopsUseCaseContract
@@ -80,6 +82,12 @@ class ReservationViewModelTest {
             },
             object : ObserveSweetsListUseCaseContract {
                 override fun invoke() = MutableStateFlow<RunStatus<List<Sweets>>>(RunStatus.Success(emptyList()))
+            },
+            object : ConvertImageUseCaseContract {
+                override suspend fun invoke(imageBytes: ByteArray) = RunStatus.Success(imageBytes)
+            },
+            object : DownloadImageUseCaseContract {
+                override suspend fun invoke(url: String) = RunStatus.Error<ByteArray>("使わない")
             },
             now
         )

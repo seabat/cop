@@ -4,8 +4,23 @@ import dev.seabat.cop.domain.model.Reservation
 import dev.seabat.cop.domain.model.Shop
 import dev.seabat.cop.domain.model.Sweets
 import dev.seabat.cop.ui.components.ShopAndSweets
+import dev.seabat.cop.ui.util.toOpenableUrl
 import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.Serializable
+
+/** 予約画面を撮るために開くページ */
+sealed interface ReservationCapturePage {
+    /** @property url `https://` で始まる URL */
+    data class Available(
+        val url: String
+    ) : ReservationCapturePage
+
+    /** 予約にもスイーツにも URL がない */
+    data object NoUrl : ReservationCapturePage
+
+    /** `https://` のページとして開けない URL */
+    data object NotHttps : ReservationCapturePage
+}
 
 /** 予約の登録画面の入力内容 */
 @Serializable
@@ -39,6 +54,20 @@ data class ReservationForm(
     private fun List<Sweets>.urlOf(sweetsId: Long?): String =
         if (sweetsId == null) "" else find { it.id == sweetsId }?.url.orEmpty()
 
+    /**
+     * 撮影のために開くページ
+     *
+     * URL の欄が空なら、つながっているスイーツの URL を使う。スイーツの URL を後から登録した予約でも撮れるようにするため
+     */
+    fun capturePage(sweets: List<Sweets>): ReservationCapturePage {
+        val input = url.ifBlank { sweets.urlOf(names.sweetsId) }
+        if (input.isBlank()) return ReservationCapturePage.NoUrl
+        val pageUrl = toOpenableUrl(input)
+        // Android も iOS も、暗号化されない http の通信を既定で禁止している
+        val isHttps = pageUrl != null && pageUrl.startsWith(HTTPS, ignoreCase = true) && pageUrl.length > HTTPS.length
+        return if (isHttps) ReservationCapturePage.Available(pageUrl) else ReservationCapturePage.NotHttps
+    }
+
     /** [canSave] が true のときだけ呼ぶ */
     fun toReservation(id: Long) =
         Reservation(
@@ -53,6 +82,8 @@ data class ReservationForm(
         )
 
     companion object {
+        private const val HTTPS = "https://"
+
         fun from(reservation: Reservation) =
             ReservationForm(
                 dateTime = reservation.dateTime,

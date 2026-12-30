@@ -3,15 +3,18 @@ package dev.seabat.cop.ui.screens.reservation.edit
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.seabat.cop.domain.model.ImageChange
 import dev.seabat.cop.domain.model.RunStatus
 import dev.seabat.cop.domain.model.Shop
 import dev.seabat.cop.domain.model.Sweets
+import dev.seabat.cop.domain.usecase.ConvertImageUseCaseContract
+import dev.seabat.cop.domain.usecase.DownloadImageUseCaseContract
 import dev.seabat.cop.domain.usecase.ObserveReservationUseCaseContract
 import dev.seabat.cop.domain.usecase.ObserveShopsUseCaseContract
 import dev.seabat.cop.domain.usecase.ObserveSweetsListUseCaseContract
 import dev.seabat.cop.domain.usecase.SaveReservationUseCaseContract
 import dev.seabat.cop.domain.util.currentDateTime
+import dev.seabat.cop.ui.media.ImageImporter
+import dev.seabat.cop.ui.media.ImageInputState
 import dev.seabat.cop.ui.navigation.Screen
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,6 +36,8 @@ class ReservationEditViewModel(
     private val saveReservationUseCase: SaveReservationUseCaseContract,
     observeShopsUseCase: ObserveShopsUseCaseContract,
     observeSweetsListUseCase: ObserveSweetsListUseCaseContract,
+    convertImageUseCase: ConvertImageUseCaseContract,
+    downloadImageUseCase: DownloadImageUseCaseContract,
     now: LocalDateTime = currentDateTime()
 ) : ViewModel(),
     ReservationEditViewModelContract {
@@ -45,6 +50,12 @@ class ReservationEditViewModel(
             restoredForm ?: ReservationForm(dateTime = now.date.plus(1, DateTimeUnit.DAY).atTime(NOON, 0))
         )
     override val form: StateFlow<ReservationForm> = _form.asStateFlow()
+
+    // 予約には、URL からの画像の取り込みがない
+    private val imageImporter =
+        ImageImporter(viewModelScope, convertImageUseCase, downloadImageUseCase, onImageUrlChange = {})
+    override val image: StateFlow<ImageInputState> = imageImporter.image
+    override val importStatus: StateFlow<RunStatus<Unit>> = imageImporter.status
 
     private val _shops = MutableStateFlow<List<Shop>>(emptyList())
     override val shops: StateFlow<List<Shop>> = _shops.asStateFlow()
@@ -77,6 +88,7 @@ class ReservationEditViewModel(
                 return@launch
             }
             if (restoredForm == null) updateForm { ReservationForm.from(reservation) }
+            imageImporter.setSavedPath(reservation.imagePath)
             _loadStatus.value = RunStatus.Success(Unit)
         }
     }
@@ -86,12 +98,17 @@ class ReservationEditViewModel(
         savedStateHandle[KEY_FORM] = Json.encodeToString(form)
     }
 
+    override fun importImage(imageBytes: ByteArray) = imageImporter.import(imageBytes)
+
+    override fun removeImage() = imageImporter.remove()
+
     override fun save() {
         val isSaving = _saveStatus.value is RunStatus.Loading || _saveStatus.value is RunStatus.Success
-        if (isSaving || !_form.value.canSave) return
+        if (isSaving || importStatus.value is RunStatus.Loading || !_form.value.canSave) return
         _saveStatus.value = RunStatus.Loading()
         viewModelScope.launch {
-            _saveStatus.value = saveReservationUseCase(_form.value.toReservation(reservationId), ImageChange.Keep)
+            _saveStatus.value =
+                saveReservationUseCase(_form.value.toReservation(reservationId), image.value.change)
         }
     }
 

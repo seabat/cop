@@ -129,6 +129,11 @@
     <string name="reservation_delete_title">予約を削除しますか？</string>
     <string name="reservation_delete_message">この操作は取り消せません。</string>
 
+    <string name="reservation_capture">予約画面をスクショする</string>
+    <string name="reservation_capture_no_url">スイーツの URL を入れると使えます</string>
+    <string name="reservation_capture_not_https">https:// で始まる URL を入れると使えます</string>
+    <string name="reservation_capture_image">予約画面のスクショ</string>
+
     <!-- 設定 -->
     <string name="settings_category">種類の管理</string>
     <string name="settings_category_description">スイーツの種類の追加・変更・削除</string>
