@@ -8,8 +8,8 @@ import dev.seabat.cop.domain.model.RunStatus
 import dev.seabat.cop.domain.usecase.ObserveReportsUseCaseContract
 import dev.seabat.cop.domain.usecase.ObserveReservationsUseCaseContract
 import dev.seabat.cop.domain.usecase.ObserveSweetsListUseCaseContract
+import dev.seabat.cop.domain.util.currentDateTime
 import dev.seabat.cop.ui.screens.reservation.list.ReservationGroups
-import dev.seabat.cop.ui.util.currentDateTime
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

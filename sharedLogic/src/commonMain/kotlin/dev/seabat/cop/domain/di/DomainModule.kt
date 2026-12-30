@@ -44,6 +44,8 @@ import dev.seabat.cop.domain.usecase.SaveSweetsUseCase
 import dev.seabat.cop.domain.usecase.SaveSweetsUseCaseContract
 import dev.seabat.cop.domain.usecase.SetSweetsFavoriteUseCase
 import dev.seabat.cop.domain.usecase.SetSweetsFavoriteUseCaseContract
+import dev.seabat.cop.domain.usecase.SyncReservationNotificationsUseCase
+import dev.seabat.cop.domain.usecase.SyncReservationNotificationsUseCaseContract
 import org.koin.dsl.module
 
 val useCaseModule =
@@ -65,6 +67,7 @@ val useCaseModule =
         single<ObserveReservationUseCaseContract> { ObserveReservationUseCase(get()) }
         single<SaveReservationUseCaseContract> { SaveReservationUseCase(get(), get(), get()) }
         single<DeleteReservationUseCaseContract> { DeleteReservationUseCase(get()) }
+        single<SyncReservationNotificationsUseCaseContract> { SyncReservationNotificationsUseCase(get(), get()) }
         single<ObserveCategoriesUseCaseContract> { ObserveCategoriesUseCase(get()) }
         single<SaveCategoryUseCaseContract> { SaveCategoryUseCase(get()) }
         single<DeleteCategoryUseCaseContract> { DeleteCategoryUseCase(get()) }
