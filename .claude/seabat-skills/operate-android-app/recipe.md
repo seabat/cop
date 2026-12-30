@@ -75,6 +75,12 @@ adb shell monkey -p dev.seabat.cop -c android.intent.category.LAUNCHER 1
 - 日時を過ぎたときの動きは、端末の時計を進めて確かめられる（一時エミュレータだけで行う）。
   `adb shell cmd alarm set-time <エポックミリ秒>`
 - キーボードが日本語だと、送った英字はかなに変換される。アプリの言語を `en-US` にしてから入力する
+- 通知の許可は、予約を初めて保存するときに求められる。どちらを選んでも予約は保存される
+- 通知は前日の20時と2時間前に出る。過ぎた時刻の分は登録されない
+- 登録済みの通知は `adb shell dumpsys alarm | grep -A4 "walarm\*:dev.seabat.cop"` で見る。1つの通知につき2件ある（先に届いたほうで出し、もう片方は取り消す）
+- 時計を通知の5秒前に進めると、すぐに通知が出る。アプリを `force-stop` すると OS がアラームを消すため、
+  止まった状態は `adb shell run-as dev.seabat.cop kill -9 <pid>` で作る
+- 許可を与えるには `adb shell pm grant dev.seabat.cop android.permission.POST_NOTIFICATIONS`
 
 ## スイーツの一覧・登録・編集
 
