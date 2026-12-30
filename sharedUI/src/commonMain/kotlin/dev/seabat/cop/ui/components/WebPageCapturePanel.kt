@@ -79,7 +79,7 @@ fun WebPageCapturePanel(
         }
 
     CaptureProgress(onSkipClick = onSkipClick, modifier = modifier) { pageModifier ->
-        WebPageView(url = url, capturer = capturer, modifier = pageModifier)
+        WebPageView(url = url, controller = capturer, isOperable = false, modifier = pageModifier)
     }
 }
 

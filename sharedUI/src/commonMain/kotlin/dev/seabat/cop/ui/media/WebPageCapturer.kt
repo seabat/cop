@@ -26,7 +26,7 @@ enum class WebPageCaptureError {
 }
 
 /**
- * Web ページを画像にする時点を決める。ページの表示と撮影は [WebPageView] が行う
+ * Web ページを、読み込みが終わった後に自動で画像にする。ページの表示と撮影は [WebPageView] が行う
  *
  * 1つのインスタンスで撮れるのは1回だけ
  *
@@ -36,7 +36,7 @@ class WebPageCapturer(
     private val screenState: StateFlow<Lifecycle.State>,
     private val onCaptured: (ByteArray) -> Unit,
     private val onFailed: (WebPageCaptureError) -> Unit
-) {
+) : WebPageController {
     private data class PageState(
         val isVisible: Boolean = false,
         val isLoaded: Boolean = false,
@@ -45,33 +45,37 @@ class WebPageCapturer(
 
     private val state = MutableStateFlow(PageState())
 
-    /** 別のページへの移動が始まった。転送の途中のページを撮らないように、次の完了を待つ */
-    fun onLoadStarted() = state.update { it.copy(isLoaded = false) }
+    // 転送の途中のページを撮らないように、次の完了を待つ
+    override fun onLoadStarted() = state.update { it.copy(isLoaded = false) }
 
-    /** ページが表示され始めた */
-    fun onPageVisible() = state.update { it.copy(isVisible = true) }
+    override fun onPageVisible() = state.update { it.copy(isVisible = true) }
 
-    /** ページの読み込みが終わった */
-    fun onPageLoaded() = state.update { it.copy(isVisible = true, isLoaded = true) }
+    override fun onPageLoaded() = state.update { it.copy(isVisible = true, isLoaded = true) }
 
-    /** ページを読み込めなかった。この後に完了が届いても、失敗として扱う */
-    fun onLoadFailed() = state.update { it.copy(isFailed = true) }
+    override fun onLoadFailed(isPageKept: Boolean) = state.update { it.copy(isFailed = true) }
 
-    /** 別のページへの移動を止めた。まだ何も表示していなければ撮るものがないため、失敗として扱う */
-    fun onNavigationBlocked() = state.update { if (it.isVisible) it else it.copy(isFailed = true) }
+    override fun onPageCrashed() = state.update { it.copy(isFailed = true) }
+
+    // 読み直すことはない
+    override fun onReloadBlocked() = Unit
+
+    // 今のページが残っているので、そのまま撮る
+    override fun onResendBlocked() = Unit
+
+    // 今のページが残っていないか、まだ何も表示していなければ、撮るものがないため、失敗として扱う
+    override fun onNavigationBlocked(isPageKept: Boolean) =
+        state.update { if (it.isVisible && isPageKept) it else it.copy(isFailed = true) }
 
     /**
-     * 撮る時点まで待ってから [capture] で撮り、結果を知らせる
+     * 撮る時点まで待ってから [page] を撮り、結果を知らせる
      *
      * 画面が操作できる状態でなければ、撮影も失敗の知らせも、その状態に戻るまで待つ。撮影の途中で外れたら撮り直す。
      * 戻る操作で閉じた画面は元の状態に戻らないため、何も知らせずに終わる
-     *
-     * @param capture 見えている範囲を画像にする。できなければ null を返す
      */
-    suspend fun run(capture: suspend () -> ByteArray?) {
+    override suspend fun run(page: WebPage) {
         withTimeoutOrNull(LOAD_TIMEOUT) { awaitSettled() }
         while (true) {
-            val report = captureWhileResumed(capture)
+            val report = captureWhileResumed(page)
             // 撮影の取り消しは、画面の切り替えが始まってから少し遅れて届くため、知らせる直前にも確かめる
             if (screenState.value.isAtLeast(Lifecycle.State.RESUMED)) {
                 report()
@@ -82,18 +86,18 @@ class WebPageCapturer(
 
     /** 画面が操作できる状態の間に撮り、結果を知らせる処理を返す */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private suspend fun captureWhileResumed(capture: suspend () -> ByteArray?): () -> Unit =
+    private suspend fun captureWhileResumed(page: WebPage): () -> Unit =
         screenState
-            .mapLatest { if (it.isAtLeast(Lifecycle.State.RESUMED)) captureOnce(capture) else null }
+            .mapLatest { if (it.isAtLeast(Lifecycle.State.RESUMED)) captureOnce(page) else null }
             .filterNotNull()
             .first()
 
-    private suspend fun captureOnce(capture: suspend () -> ByteArray?): () -> Unit {
+    private suspend fun captureOnce(page: WebPage): () -> Unit {
         val current = state.value
         if (current.isFailed) return { onFailed(WebPageCaptureError.LOAD_FAILED) }
         if (!current.isVisible) return { onFailed(WebPageCaptureError.TIMEOUT) }
         val imageBytes =
-            withTimeoutOrNull(CAPTURE_TIMEOUT) { capture() }
+            withTimeoutOrNull(CAPTURE_TIMEOUT) { page.capture() }
                 ?: return { onFailed(WebPageCaptureError.CAPTURE_FAILED) }
         return { onCaptured(imageBytes) }
     }
