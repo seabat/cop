@@ -42,6 +42,27 @@ State などをキーに含めると、処理が途中で打ち切られ続け�
 - 引数から計算する値を `remember` するときは、その引数をキーに含める（`remember(id) { … }`）
 - `LazyColumn` / `LazyRow` の `items` には安定した `key` を渡す（並べ替え・削除時の状態の取り違えを防ぐ）
 
+## 画面の間でアプリ全体の置き場所を通してデータを渡すとき
+
+撮った画像などを、アプリ全体で1つの置き場所（`PageCaptureResult` のような `object`）を通して渡すと、置き場所は
+どの画面の分かを覚えていない。次の2つを守る。
+
+- **画面が閉じる途中では、相手の画面を開かない**。開く処理で、呼び出し元の画面が `RESUMED` 以上かを確かめる
+  （引数のない遷移は `dropUnlessResumed` でよい）
+- **相手の画面を開くときに、置き場所の前のデータを消す**。受け取った側も、受け取ったら消す
+
+閉じる途中の予約の画面から撮影画面を開くと、撮った画像の受け取り手がいなくなり、次に開いた別の予約に入った。
+
+```kotlin
+// ✅ MainNavigation の予約の登録・編集
+goToPageCapture = { url ->
+    if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+        PageCaptureResult.clear()
+        navController.navigate(Screen.PageCapture(url)) { launchSingleTop = true }
+    }
+}
+```
+
 ---
 
 ## 判定基準
@@ -60,3 +81,4 @@ ViewModel・コルーチンを扱うもの（`@Composable`・`LaunchedEffect`・
 | CK-6 | 推奨 | 重い処理・I/O がメインスレッドで実行されていない |
 | CK-7 | 推奨 | `LazyColumn` / `LazyRow` の `items` に安定した `key` を渡している |
 | CK-8 | 推奨 | `AndroidView` に自分で背景を塗る View（`WebView` など）を置くとき、`clipToBounds()` を付けている |
+| CK-9 | 必須 | アプリ全体で1つの置き場所を通して画面の間でデータを渡すとき、閉じる途中の画面からは相手の画面を開かず、相手の画面を開くときに置き場所の前のデータを消している |
