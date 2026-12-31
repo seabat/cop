@@ -1,4 +1,6 @@
+// 開発チームの ID は Local.xcconfig（Git の対象外）に TEAM_ID=<チーム ID> と書く
 TEAM_ID=
+#include? "Local.xcconfig"
 
 PRODUCT_NAME=COP
 // ホーム画面に出る名前

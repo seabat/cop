@@ -53,6 +53,16 @@ cop/
    claude plugin install seabat-skills@seabat
    ```
 
+3. iPhone の実機で動かす場合は、`iosApp/Configuration/Local.xcconfig` を作り、開発チームの ID を書きます
+   （クローンごとに1回。シミュレータだけなら不要）。
+
+   ```
+   TEAM_ID=<チーム ID>
+   ```
+
+   このファイルは Git の対象外です。Xcode の「Signing & Capabilities」でチームを選ぶと `project.pbxproj` に ID が
+   直接書かれるため、このファイルで設定します。
+
 ## コマンド
 
 | 用途 | コマンド |
