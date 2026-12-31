@@ -29,7 +29,7 @@ val repositoryModule =
         single<ShopRepositoryContract> { ShopRepository(get<CopDatabase>().shopDao(), get()) }
         single<SweetsRepositoryContract> { SweetsRepository(get<CopDatabase>().sweetsDao(), get()) }
         single<ReportRepositoryContract> { ReportRepository(get<CopDatabase>().reportDao(), get()) }
-        single<ReservationRepositoryContract> { ReservationRepository(get<CopDatabase>().reservationDao()) }
+        single<ReservationRepositoryContract> { ReservationRepository(get<CopDatabase>().reservationDao(), get()) }
         single<ReservationNotificationRepositoryContract> { ReservationNotificationRepository(get()) }
         single<CategoryRepositoryContract> { CategoryRepository(get<CopDatabase>().categoryDao()) }
         single<ImageRepositoryContract> { ImageRepository(get(), get(), get()) }

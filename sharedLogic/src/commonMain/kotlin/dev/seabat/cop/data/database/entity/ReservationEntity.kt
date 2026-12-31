@@ -13,6 +13,7 @@ import androidx.room.PrimaryKey
  * @property shopName 保存したときの店名。お店につながっている間は、お店の最新の名前を優先する
  * @property sweetsId スイーツの ID。スイーツを削除すると null になる
  * @property sweetsName 保存したときのスイーツ名。スイーツにつながっている間は、スイーツの最新の名前を優先する
+ * @property imageFileName 予約画面を撮った画像のファイル名。絶対パスは保存しない（理由は [ShopEntity] と同じ）
  */
 @Entity(
     tableName = "reservations",
@@ -26,7 +27,8 @@ data class ReservationEntity(
     val sweetsId: Long?,
     val sweetsName: String,
     val phoneNumber: String,
-    val url: String
+    val url: String,
+    val imageFileName: String?
 )
 
 /**

@@ -37,6 +37,6 @@ val viewModelModule =
         }
         viewModel { ReservationListViewModel(get()) }
         viewModel { params -> ReservationDetailViewModel(params.get(), get(), get()) }
-        viewModel { params -> ReservationEditViewModel(params.get(), get(), get(), get(), get(), get()) }
+        viewModel { params -> ReservationEditViewModel(params.get(), get(), get(), get(), get(), get(), get(), get()) }
         viewModel { CategoryListViewModel(get(), get(), get()) }
     }

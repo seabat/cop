@@ -4,9 +4,11 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Rect
+import android.net.Uri
 import android.net.http.SslError
 import android.os.Handler
 import android.os.Looper
+import android.os.Message
 import android.view.PixelCopy
 import android.view.View
 import android.view.Window
@@ -46,21 +48,40 @@ import kotlin.coroutines.resume
 private const val PNG_QUALITY = 100
 
 @Composable
-actual fun WebPageView(url: String, capturer: WebPageCapturer, modifier: Modifier) {
+actual fun WebPageView(
+    url: String,
+    controller: WebPageController,
+    isOperable: Boolean,
+    modifier: Modifier
+) {
     val context = LocalContext.current
     val window = LocalActivity.current?.window
-    val webView = remember { createWebViewOrNull(context) }
+    val webView = remember { createWebViewOrNull(context, isOperable) }
     // スクロールなどで隠れた部分を除いた、ウィンドウの中の位置
     var visibleBounds by remember { mutableStateOf(IntRect.Zero) }
 
-    LaunchedEffect(url, capturer) {
+    LaunchedEffect(url, controller) {
         if (webView == null) {
-            capturer.onLoadFailed()
+            controller.onLoadFailed()
         } else {
-            webView.webViewClient = PageClient(url, capturer)
+            webView.webViewClient = PageClient(url, controller, isOperable)
             webView.loadUrl(url)
         }
-        capturer.run { window?.let { webView?.capture(it) { visibleBounds.toAndroidRect() } } }
+        controller.run(
+            object : WebPage {
+                override suspend fun capture(): ByteArray? =
+                    window?.let { webView?.capture(it) { visibleBounds.toAndroidRect() } }
+
+                override fun goBack() {
+                    if (webView?.canGoBack() == true) webView.goBack()
+                }
+
+                // 失敗したページも履歴に入っているため、今のページの読み直しで足りる
+                override fun reload() {
+                    webView?.reload()
+                }
+            }
+        )
     }
 
     if (webView == null) return
@@ -79,9 +100,9 @@ actual fun WebPageView(url: String, capturer: WebPageCapturer, modifier: Modifie
 }
 
 /** WebView が無効・更新中の端末では作れないため、null を返す */
-private fun createWebViewOrNull(context: Context): WebView? =
+private fun createWebViewOrNull(context: Context, isOperable: Boolean): WebView? =
     try {
-        createWebView(context)
+        createWebView(context, isOperable)
     } catch (e: RuntimeException) {
         logd(message = "WebView を使えませんでした: ${e.message}")
         null
@@ -89,7 +110,7 @@ private fun createWebViewOrNull(context: Context): WebView? =
 
 // JavaScript を止めると、JavaScript で描くページが空白になる
 @SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
-private fun createWebView(context: Context): WebView =
+private fun createWebView(context: Context, isOperable: Boolean): WebView =
     WebView(context).apply {
         settings.javaScriptEnabled = true
         // 既定では localStorage を使えず、使うページの JavaScript が途中で止まる
@@ -99,10 +120,11 @@ private fun createWebView(context: Context): WebView =
         // 既定ではページが指定する幅を使わず、パソコン向けのページの右側が切れる。ブラウザーと同じく、画面の幅に収める
         settings.useWideViewPort = true
         settings.loadWithOverviewMode = true
-        // 見せるだけで、操作は受け付けない
-        setOnTouchListener { _, _ -> true }
-        isFocusable = false
-        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        if (!isOperable) {
+            setOnTouchListener { _, _ -> true }
+            isFocusable = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        }
     }
 
 /**
@@ -184,27 +206,37 @@ private suspend fun Window.copyPixels(bounds: Rect): Bitmap? {
 
 private class PageClient(
     url: String,
-    private val capturer: WebPageCapturer
+    private val controller: WebPageController,
+    private val isOperable: Boolean
 ) : WebViewClient() {
     private var pageHost: String? = hostOf(url)
 
-    override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) = capturer.onLoadStarted()
+    override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) = controller.onLoadStarted()
 
-    override fun onPageCommitVisible(view: WebView, url: String?) = capturer.onPageVisible()
+    override fun onPageCommitVisible(view: WebView, url: String?) = controller.onPageVisible()
 
-    override fun onPageFinished(view: WebView, url: String?) = capturer.onPageLoaded()
+    override fun onPageFinished(view: WebView, url: String?) = controller.onPageLoaded()
 
+    // フォームを送った結果のページを読み直すときに呼ばれる。予約などを二重に送らないように、送り直さない
+    override fun onFormResubmission(view: WebView, dontResend: Message, resend: Message) {
+        dontResend.sendToTarget()
+        controller.onReloadBlocked()
+    }
+
+    // 失敗すると、表示が WebView のエラーのページに替わる（前のページは履歴に残る）。
     // 画像や iframe の失敗でも呼ばれるため、ページそのものの失敗だけを扱う
     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
         if (!request.isForMainFrame) return
         logd(message = "ページを読み込めませんでした: ${error.errorCode} ${error.description}")
-        capturer.onLoadFailed()
+        // フォームの送信のまま転送される（307・308）と、shouldOverrideUrlLoading は呼ばれず、http への通信の禁止で失敗する。
+        // 送信は済んでいることがあるため、通信の失敗と区別する
+        if (isHttps(request.url)) controller.onLoadFailed() else controller.onNavigationBlocked(isPageKept = false)
     }
 
     override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: WebResourceResponse) {
-        if (!request.isForMainFrame) return
+        if (isOperable || !request.isForMainFrame) return
         logd(message = "ページがエラーを返しました: ${errorResponse.statusCode}")
-        capturer.onLoadFailed()
+        controller.onLoadFailed()
     }
 
     // ページそのものの証明書エラーでも onReceivedError は呼ばれず、空のページの完了だけが届く。
@@ -213,13 +245,13 @@ private class PageClient(
         handler.cancel()
         if (hostOf(error.url) != pageHost) return
         logd(message = "ページの証明書を確認できませんでした: $error")
-        capturer.onLoadFailed()
+        controller.onLoadFailed()
     }
 
     // アプリを開くリンク（intent: など）へは移動しない
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-        if (request.url.scheme?.lowercase() != "https") {
-            if (request.isForMainFrame) capturer.onNavigationBlocked()
+        if (!isHttps(request.url)) {
+            if (request.isForMainFrame) controller.onNavigationBlocked()
             return true
         }
         if (request.isForMainFrame) pageHost = hostOf(request.url.toString())
@@ -229,9 +261,11 @@ private class PageClient(
     // true を返さないと、アプリごと終了させられる
     override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
         logd(message = "ページの表示が異常終了しました")
-        capturer.onLoadFailed()
+        controller.onPageCrashed()
         return true
     }
+
+    private fun isHttps(url: Uri): Boolean = url.scheme?.lowercase() == "https"
 
     // WebView が渡す URL は、大文字や日本語のドメインが書き換えられているため、表記をそろえて比べる
     private fun hostOf(url: String): String? {

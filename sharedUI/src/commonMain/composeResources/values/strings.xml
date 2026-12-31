@@ -129,6 +129,11 @@
     <string name="reservation_delete_title">予約を削除しますか？</string>
     <string name="reservation_delete_message">この操作は取り消せません。</string>
 
+    <string name="reservation_capture">予約画面をスクショする</string>
+    <string name="reservation_capture_no_url">スイーツの URL を入れると使えます</string>
+    <string name="reservation_capture_not_https">https:// で始まる URL を入れると使えます</string>
+    <string name="reservation_capture_image">予約画面のスクショ</string>
+
     <!-- 設定 -->
     <string name="settings_category">種類の管理</string>
     <string name="settings_category_description">スイーツの種類の追加・変更・削除</string>
@@ -170,4 +175,15 @@
     <string name="page_capture_error_load">お店のページを開けないため、画像を作れませんでした。URL と通信状態を確認してください</string>
     <string name="page_capture_error_timeout">お店のページが時間内に表示されないため、画像を作れませんでした</string>
     <string name="page_capture_error_capture">お店のページから画像を作れませんでした</string>
+
+    <!-- ページを撮影する画面 -->
+    <string name="page_shot_title">ページを撮影</string>
+    <string name="page_shot_take">撮影</string>
+    <string name="page_shot_previous">前のページ</string>
+    <string name="page_shot_reload">読み直す</string>
+    <string name="page_shot_error_load">ページを開けませんでした。URL と通信状態を確認してください</string>
+    <string name="page_shot_error_resend">二重の送信を防ぐため、このページは読み直せません。「前のページ」で戻るか、ページの中からやり直してください</string>
+    <string name="page_shot_error_resend_move">二重の送信を防ぐため、ページの移動を止めました。最初からやり直すときは、左上の「戻る」で閉じてから開き直してください</string>
+    <string name="page_shot_error_navigation">移動先のページやアプリは、ここでは開けません。フォームを送った後なら、送信は済んでいることがあります。送り直す前に確かめてください</string>
+    <string name="page_shot_error_capture">撮影できませんでした。もう一度お試しください</string>
 </resources>

@@ -223,6 +223,19 @@ class CopDatabaseTest {
         }
 
     @Test
+    fun `予約の画像のファイル名を保存して読み出し、外すと null になる`() =
+        runTest {
+            val dao = database.reservationDao()
+            val id = dao.save(reservation("2027-01-02T10:00").copy(imageFileName = "a.jpg"))
+            assertEquals("a.jpg", dao.findById(id)?.imageFileName)
+            assertEquals("a.jpg", dao.observeById(id).first()?.reservation?.imageFileName)
+
+            dao.save(reservation("2027-01-02T10:00").copy(id = id))
+            assertEquals(null, dao.findById(id)?.imageFileName)
+            assertEquals(null, dao.findById(id + 1))
+        }
+
+    @Test
     fun `レポートの保存と予約の削除はまとめて行う`() =
         runTest {
             val dao = database.reservationDao()
@@ -246,7 +259,8 @@ class CopDatabaseTest {
             sweetsId = null,
             sweetsName = "タルト",
             phoneNumber = "",
-            url = ""
+            url = "",
+            imageFileName = null
         )
 
     private fun report(dateTime: String, rating: Int = 3) =

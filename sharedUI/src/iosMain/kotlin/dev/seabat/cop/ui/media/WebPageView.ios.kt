@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.UIKitInteropInteractionMode
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
 import dev.seabat.cop.data.util.toByteArray
@@ -12,13 +13,17 @@ import dev.seabat.cop.domain.util.logd
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCSignatureOverride
+import kotlinx.cinterop.cValue
 import kotlinx.cinterop.readValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import platform.CoreGraphics.CGRectZero
+import platform.Foundation.HTTPMethod
 import platform.Foundation.NSError
 import platform.Foundation.NSHTTPURLResponse
+import platform.Foundation.NSOperatingSystemVersion
+import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLErrorCancelled
 import platform.Foundation.NSURLErrorDomain
@@ -26,14 +31,23 @@ import platform.Foundation.NSURLRequest
 import platform.UIKit.UIImage
 import platform.UIKit.UIImagePNGRepresentation
 import platform.WebKit.WKContentMode
+import platform.WebKit.WKFrameInfo
 import platform.WebKit.WKNavigation
 import platform.WebKit.WKNavigationAction
 import platform.WebKit.WKNavigationActionPolicy
 import platform.WebKit.WKNavigationDelegateProtocol
 import platform.WebKit.WKNavigationResponse
 import platform.WebKit.WKNavigationResponsePolicy
+import platform.WebKit.WKNavigationTypeBackForward
+import platform.WebKit.WKNavigationTypeFormResubmitted
+import platform.WebKit.WKNavigationTypeLinkActivated
+import platform.WebKit.WKOpenPanelParameters
+import platform.WebKit.WKUIDelegateProtocol
+import platform.WebKit.WKUserScript
+import platform.WebKit.WKUserScriptInjectionTime
 import platform.WebKit.WKWebView
 import platform.WebKit.WKWebViewConfiguration
+import platform.WebKit.WKWindowFeatures
 import platform.darwin.NSObject
 import kotlin.coroutines.resume
 
@@ -45,16 +59,33 @@ private const val WEBKIT_ERROR_INTERRUPTED = 102L
 
 @OptIn(ExperimentalForeignApi::class, ExperimentalComposeUiApi::class)
 @Composable
-actual fun WebPageView(url: String, capturer: WebPageCapturer, modifier: Modifier) {
-    val webView = remember { createWebView() }
+actual fun WebPageView(
+    url: String,
+    controller: WebPageController,
+    isOperable: Boolean,
+    modifier: Modifier
+) {
+    val webView = remember { createWebView(isOperable) }
     // WKWebView はデリゲートを弱参照で持つため、remember で保持する
-    val navigationDelegate = remember(capturer) { PageNavigationDelegate(capturer) }
+    val navigationDelegate = remember(controller, isOperable) { PageNavigationDelegate(controller, isOperable) }
+    val uiDelegate = remember { PageUIDelegate() }
 
-    LaunchedEffect(url, capturer) {
+    LaunchedEffect(url, controller) {
         webView.navigationDelegate = navigationDelegate
+        if (isOperable) webView.UIDelegate = uiDelegate
         val pageUrl = NSURL.URLWithString(url)
-        if (pageUrl == null) capturer.onLoadFailed() else webView.loadRequest(NSURLRequest(pageUrl))
-        capturer.run { webView.capture() }
+        if (pageUrl == null) controller.onLoadFailed() else webView.loadRequest(NSURLRequest(pageUrl))
+        controller.run(
+            object : WebPage {
+                override suspend fun capture(): ByteArray? = webView.capture()
+
+                override fun goBack() {
+                    if (webView.canGoBack) webView.goBack()
+                }
+
+                override fun reload() = navigationDelegate.reload(webView)
+            }
+        )
     }
 
     UIKitView(
@@ -62,23 +93,72 @@ actual fun WebPageView(url: String, capturer: WebPageCapturer, modifier: Modifie
         modifier = modifier,
         onRelease = {
             it.navigationDelegate = null
+            it.UIDelegate = null
             it.stopLoading()
         },
-        properties = UIKitInteropProperties(interactionMode = null, isNativeAccessibilityEnabled = false)
+        properties =
+            UIKitInteropProperties(
+                // ページの上に Compose の操作はないため、どちらの操作かを見分けるのを待たずに、ページへ渡す
+                interactionMode = if (isOperable) UIKitInteropInteractionMode.NonCooperative else null,
+                isNativeAccessibilityEnabled = isOperable
+            )
     )
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun createWebView(): WKWebView {
+private fun createWebView(isOperable: Boolean): WKWebView {
     val configuration =
         WKWebViewConfiguration().apply {
             // 既定では、iPhone で動画が全画面で再生され、待つ画面が隠れる
             allowsInlineMediaPlayback = true
             // 既定では、iPad でパソコン向けのページが読み込まれる
             defaultWebpagePreferences.preferredContentMode = WKContentMode.WKContentModeMobile
+            if (isOperable && !canRejectFilePicker()) userContentController.addUserScript(createFilePickerBlocker())
         }
     return WKWebView(frame = CGRectZero.readValue(), configuration = configuration)
 }
+
+/** ファイルの選択を [PageUIDelegate] で断れるか。断る API は iOS 18.4 で加わった */
+@OptIn(ExperimentalForeignApi::class)
+private fun canRejectFilePicker(): Boolean =
+    NSProcessInfo.processInfo.isOperatingSystemAtLeastVersion(
+        cValue<NSOperatingSystemVersion> {
+            majorVersion = 18
+            minorVersion = 4
+            patchVersion = 0
+        }
+    )
+
+/**
+ * ページの添付欄を押しても、ファイルや写真を選ぶメニューが出ないようにするスクリプト
+ *
+ * ページの処理は止めず、メニューを出す既定の動きだけを止める。ページに置かれていない添付欄の click() は
+ * window に届かないため、呼び出しそのものを無視する
+ */
+private fun createFilePickerBlocker(): WKUserScript =
+    WKUserScript(
+        source =
+            """
+            (() => {
+              const isFileInput = (target) => target instanceof HTMLInputElement && target.type === 'file';
+              window.addEventListener('click', (event) => {
+                if (isFileInput(event.composedPath()[0])) event.preventDefault();
+              }, true);
+              const click = HTMLInputElement.prototype.click;
+              HTMLInputElement.prototype.click = function () {
+                if (!isFileInput(this) || this.isConnected) click.call(this);
+              };
+              const showPicker = HTMLInputElement.prototype.showPicker;
+              if (showPicker) {
+                HTMLInputElement.prototype.showPicker = function () {
+                  if (!isFileInput(this)) showPicker.call(this);
+                };
+              }
+            })();
+            """.trimIndent(),
+        injectionTime = WKUserScriptInjectionTime.WKUserScriptInjectionTimeAtDocumentStart,
+        forMainFrameOnly = false
+    )
 
 /** 見えている範囲を PNG にする */
 private suspend fun WKWebView.capture(): ByteArray? {
@@ -94,25 +174,49 @@ private suspend fun WKWebView.capture(): ByteArray? {
 
 @OptIn(BetaInteropApi::class)
 private class PageNavigationDelegate(
-    private val capturer: WebPageCapturer
+    private val controller: WebPageController,
+    private val isOperable: Boolean
 ) : NSObject(),
     WKNavigationDelegateProtocol {
-    @ObjCSignatureOverride
-    override fun webView(webView: WKWebView, didStartProvisionalNavigation: WKNavigation?) = capturer.onLoadStarted()
+    // 最後に許可した移動と、そのうち読み込みが始まったもの。同じページの中の移動は、許可しても読み込みは始まらない
+    private var allowedRequest: NSURLRequest? = null
+    private var startedRequest: NSURLRequest? = null
+
+    // 最後に許可した移動が、履歴の移動なら、その前の startedRequest
+    private var requestBeforeHistoryMove: NSURLRequest? = null
+
+    /**
+     * 最後に始まった読み込みをやり直す
+     *
+     * 失敗しても前のページが表示されたままなので、WKWebView の reload() では、失敗したページではなく前のページが
+     * 読み直される。そのページがフォームを送った結果なら、確認なしにもう一度送られる
+     */
+    fun reload(webView: WKWebView) {
+        val request = startedRequest
+        if (request?.HTTPMethod == "GET") webView.loadRequest(request) else controller.onReloadBlocked()
+    }
 
     @ObjCSignatureOverride
-    override fun webView(webView: WKWebView, didCommitNavigation: WKNavigation?) = capturer.onPageVisible()
+    override fun webView(webView: WKWebView, didStartProvisionalNavigation: WKNavigation?) {
+        startedRequest = allowedRequest
+        controller.onLoadStarted()
+    }
 
     @ObjCSignatureOverride
-    override fun webView(webView: WKWebView, didFinishNavigation: WKNavigation?) = capturer.onPageLoaded()
+    override fun webView(webView: WKWebView, didCommitNavigation: WKNavigation?) = controller.onPageVisible()
 
     @ObjCSignatureOverride
-    override fun webView(webView: WKWebView, didFailProvisionalNavigation: WKNavigation?, withError: NSError) = onError(withError)
+    override fun webView(webView: WKWebView, didFinishNavigation: WKNavigation?) = controller.onPageLoaded()
 
     @ObjCSignatureOverride
-    override fun webView(webView: WKWebView, didFailNavigation: WKNavigation?, withError: NSError) = onError(withError)
+    override fun webView(webView: WKWebView, didFailProvisionalNavigation: WKNavigation?, withError: NSError) =
+        onError(withError, isPageKept = true)
 
-    override fun webViewWebContentProcessDidTerminate(webView: WKWebView) = capturer.onLoadFailed()
+    @ObjCSignatureOverride
+    override fun webView(webView: WKWebView, didFailNavigation: WKNavigation?, withError: NSError) =
+        onError(withError, isPageKept = false)
+
+    override fun webViewWebContentProcessDidTerminate(webView: WKWebView) = controller.onPageCrashed()
 
     // アプリを開くリンク（独自の形式の URL）などへは移動しない
     override fun webView(
@@ -120,18 +224,45 @@ private class PageNavigationDelegate(
         decidePolicyForNavigationAction: WKNavigationAction,
         decisionHandler: (WKNavigationActionPolicy) -> Unit
     ) {
+        val request = decidePolicyForNavigationAction.request
         val isMainFrame = decidePolicyForNavigationAction.targetFrame?.mainFrame ?: true
-        val isHttps =
-            decidePolicyForNavigationAction.request.URL
-                ?.scheme
-                ?.lowercase() == "https"
-        if (isMainFrame && !isHttps) {
-            capturer.onNavigationBlocked()
-            decisionHandler(WKNavigationActionPolicy.WKNavigationActionPolicyCancel)
-        } else {
-            decisionHandler(WKNavigationActionPolicy.WKNavigationActionPolicyAllow)
+        val isHttps = request.URL?.scheme?.lowercase() == "https"
+        when {
+            // 履歴でフォームの結果に戻るとき、保存された内容がなければ、確認なしにもう一度送られる。
+            // 予約などを二重に送らないように止める。iframe の中のフォームでも同じ
+            decidePolicyForNavigationAction.navigationType == WKNavigationTypeFormResubmitted -> {
+                // 直前に、保存された内容だけで戻る試みが始まっている。「読み直す」がその移動をやり直さないように戻す
+                if (isMainFrame) requestBeforeHistoryMove?.let { startedRequest = it }
+                controller.onResendBlocked()
+                decisionHandler(WKNavigationActionPolicy.WKNavigationActionPolicyCancel)
+            }
+            !isMainFrame -> decisionHandler(WKNavigationActionPolicy.WKNavigationActionPolicyAllow)
+            !isHttps -> {
+                controller.onNavigationBlocked()
+                decisionHandler(WKNavigationActionPolicy.WKNavigationActionPolicyCancel)
+            }
+            isOperable && canOpenOtherApp(webView, decidePolicyForNavigationAction) -> {
+                decisionHandler(WKNavigationActionPolicy.WKNavigationActionPolicyCancel)
+                webView.loadRequest(request)
+            }
+            else -> {
+                val isHistoryMove = decidePolicyForNavigationAction.navigationType == WKNavigationTypeBackForward
+                requestBeforeHistoryMove = if (isHistoryMove) startedRequest else null
+                allowedRequest = request
+                decisionHandler(WKNavigationActionPolicy.WKNavigationActionPolicyAllow)
+            }
         }
     }
+
+    /**
+     * 許可すると、対応するアプリ（ユニバーサルリンク）に切り替わりうるリンクか。アプリから読み込めば切り替わらない
+     *
+     * 同じホストへのリンクでは切り替わらないため、ページの中の移動（`#…`）などは WKWebView に任せる
+     */
+    private fun canOpenOtherApp(webView: WKWebView, action: WKNavigationAction): Boolean =
+        action.navigationType == WKNavigationTypeLinkActivated &&
+            action.request.HTTPMethod == "GET" &&
+            action.request.URL?.host != webView.URL?.host
 
     override fun webView(
         webView: WKWebView,
@@ -139,24 +270,49 @@ private class PageNavigationDelegate(
         decisionHandler: (WKNavigationResponsePolicy) -> Unit
     ) {
         val statusCode = (decidePolicyForNavigationResponse.response as? NSHTTPURLResponse)?.statusCode ?: 0
-        if (decidePolicyForNavigationResponse.forMainFrame && statusCode >= HTTP_ERROR_MIN) {
+        if (!isOperable && decidePolicyForNavigationResponse.forMainFrame && statusCode >= HTTP_ERROR_MIN) {
             logd(message = "ページがエラーを返しました: $statusCode")
-            capturer.onLoadFailed()
+            controller.onLoadFailed()
             decisionHandler(WKNavigationResponsePolicy.WKNavigationResponsePolicyCancel)
         } else {
             decisionHandler(WKNavigationResponsePolicy.WKNavigationResponsePolicyAllow)
         }
     }
 
-    private fun onError(error: NSError) {
+    private fun onError(error: NSError, isPageKept: Boolean) {
         // 新しい移動による取り消しは、失敗ではない
         if (error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled) return
         // 上の方針による中止のほか、表示できない形式のファイルでも届く
         if (error.domain == WEBKIT_ERROR_DOMAIN && error.code == WEBKIT_ERROR_INTERRUPTED) {
-            capturer.onNavigationBlocked()
+            controller.onNavigationBlocked()
             return
         }
         logd(message = "ページを読み込めませんでした: ${error.localizedDescription}")
-        capturer.onLoadFailed()
+        controller.onLoadFailed(isPageKept)
     }
+}
+
+/** WKWebView の既定の動きのうち、ページを操作して撮るのに合わないものを変える */
+private class PageUIDelegate :
+    NSObject(),
+    WKUIDelegateProtocol {
+    // 新しいウィンドウで開くリンクを、同じ WebView で開く。既定では、押しても何も起きない
+    override fun webView(
+        webView: WKWebView,
+        createWebViewWithConfiguration: WKWebViewConfiguration,
+        forNavigationAction: WKNavigationAction,
+        windowFeatures: WKWindowFeatures
+    ): WKWebView? {
+        webView.loadRequest(forNavigationAction.request)
+        return null
+    }
+
+    // 添付欄を押しても、何も選ばずに終える。既定では写真やビデオを選ぶメニューが出て、ビデオを選ぶとアプリが落ちうる
+    // （マイクを使う理由を Info.plist に書いていないため）。iOS 18.4 より前では呼ばれず、スクリプトで止める
+    override fun webView(
+        webView: WKWebView,
+        runOpenPanelWithParameters: WKOpenPanelParameters,
+        initiatedByFrame: WKFrameInfo,
+        completionHandler: (List<*>?) -> Unit
+    ) = completionHandler(null)
 }

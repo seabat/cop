@@ -29,10 +29,18 @@ class WebPageCapturerTest {
     private fun TestScope.start(capture: suspend () -> ByteArray? = { byteArrayOf(captureCount.toByte()) }): Job {
         val job =
             launch {
-                capturer.run {
-                    captureCount++
-                    capture()
-                }
+                capturer.run(
+                    object : WebPage {
+                        override suspend fun capture(): ByteArray? {
+                            captureCount++
+                            return capture.invoke()
+                        }
+
+                        override fun goBack() = Unit
+
+                        override fun reload() = Unit
+                    }
+                )
             }
         runCurrent()
         return job
@@ -138,6 +146,17 @@ class WebPageCapturerTest {
         advanceUntilIdle()
         assertEquals(1, captured.size)
         assertEquals(emptyList(), failed)
+    }
+
+    @Test
+    fun 表示した後でも移動が止まってページが残らなければ失敗にする() = runTest {
+        start()
+        capturer.onPageVisible()
+        capturer.onNavigationBlocked(isPageKept = false)
+        capturer.onPageLoaded()
+        advanceUntilIdle()
+        assertEquals(listOf(WebPageCaptureError.LOAD_FAILED), failed)
+        assertEquals(0, captureCount)
     }
 
     @Test

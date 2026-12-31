@@ -12,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.NavController
@@ -23,7 +24,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import dev.seabat.cop.ui.components.AppTabBar
+import dev.seabat.cop.ui.media.PageCaptureResult
 import dev.seabat.cop.ui.notification.ReservationOpenRequest
+import dev.seabat.cop.ui.screens.capture.PageCaptureScreen
 import dev.seabat.cop.ui.screens.home.HomeScreen
 import dev.seabat.cop.ui.screens.report.detail.ReportDetailScreen
 import dev.seabat.cop.ui.screens.report.edit.ReportEditScreen
@@ -107,7 +110,14 @@ fun MainNavigation(modifier: Modifier = Modifier) {
                 ReservationEditScreen(
                     reservationId = entry.toRoute<Screen.ReservationEdit>().reservationId,
                     onBackClick = dropUnlessResumed { navController.popBackStack() },
-                    onCompleted = { navController.popBackStack<Screen.ReservationEdit>(inclusive = true) }
+                    onCompleted = { navController.popBackStack<Screen.ReservationEdit>(inclusive = true) },
+                    goToPageCapture = { url ->
+                        // 閉じる途中で開くと、撮った画像の受け取り手がいなくなり、次に開いた別の予約に入ってしまう
+                        if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                            PageCaptureResult.clear()
+                            navController.navigate(Screen.PageCapture(url)) { launchSingleTop = true }
+                        }
+                    }
                 )
             }
             composable<Screen.Sweets> {
@@ -194,6 +204,16 @@ fun MainNavigation(modifier: Modifier = Modifier) {
                         } else {
                             navController.popBackStack<Screen.ReservationDetail>(inclusive = true)
                         }
+                    }
+                )
+            }
+            composable<Screen.PageCapture> { entry ->
+                PageCaptureScreen(
+                    url = entry.toRoute<Screen.PageCapture>().url,
+                    onBackClick = dropUnlessResumed { navController.popBackStack() },
+                    onCaptured = { imageBytes ->
+                        PageCaptureResult.set(imageBytes)
+                        navController.popBackStack<Screen.PageCapture>(inclusive = true)
                     }
                 )
             }

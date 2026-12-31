@@ -179,6 +179,8 @@ class FakeReservationDao(
         reservations.value = reservations.value.filterNot { it.id == id }
     }
 
+    override suspend fun findById(id: Long) = reservations.value.find { it.id == id }
+
     override fun observeById(id: Long): Flow<ReservationWithNames?> =
         observeAll().map { list -> list.find { it.reservation.id == id } }
 
@@ -239,6 +241,7 @@ class FakeImageStorageDataSource : ImageStorageDataSourceContract {
 
 class FakeImageRepository : ImageRepositoryContract {
     val savedNames = mutableListOf<String>()
+    var isSaveBroken = false
     var isDeleteBroken = false
     var download: () -> ByteArray = { byteArrayOf(1) }
     var converted: ByteArray? = byteArrayOf(2)
@@ -248,7 +251,10 @@ class FakeImageRepository : ImageRepositoryContract {
 
     override suspend fun convert(imageBytes: ByteArray) = converted
 
-    override suspend fun save(imageBytes: ByteArray): String = "image${++count}.jpg".also { savedNames += it }
+    override suspend fun save(imageBytes: ByteArray): String {
+        check(!isSaveBroken) { "画像の書き込みに失敗" }
+        return "image${++count}.jpg".also { savedNames += it }
+    }
 
     override suspend fun delete(fileName: String) {
         check(!isDeleteBroken) { "削除に失敗" }
