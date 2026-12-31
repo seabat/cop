@@ -358,8 +358,11 @@ xcrun simctl install <UDID> <一時ディレクトリ>/dd/Build/Products/Debug-i
 
 通知の登録を見る（上書き前に件数を控える）
 
-- Android: `adb shell dumpsys alarm | grep -A4 "walarm\*:dev.seabat.cop"`（通知1件につき2件。3件なら6件）。
+- Android: `adb shell dumpsys alarm | grep -A2 "RTC_WAKEUP #.*Alarm{.* dev.seabat.cop}"`（通知1件につき2件。3件なら6件）。
+  `walarm*:dev.seabat.cop` の検索は、取り消し済みの履歴（`Reason=alarm_cancelled`）にも当たるため使わない。
   **上書きの前後でアプリを `force-stop` しない**（OS がアラームを消し、確かめたことにならない）
+- Android は `adb install -r` の約2秒後に受信処理が通知を合わせ直し、前面にあったアプリが開き直されることがある
+  （Pixel 7a）。「開く前」の件数を区別できるよう、上書きの前にアプリをホームへ下げておく（この手順で防げるかは未確認）
 - iOS:
 
   ```bash
@@ -438,7 +441,7 @@ print(url(open("hub.html").read().replace("__RESULT__", result)), end="")
 ### 通信を止める・戻す（Android。AT-10・AT-11）
 
 Wi-Fi は切らない（adb も切れる）。COP の通信だけを OS のファイアウォールで止める。**端末の設定を一時的に変えるため、
-実行前にユーザーの了承を得る。** Pixel 7a で使えるかは未確認で、エラーになったら AT-10 と AT-11 の Android を SKIP とする。
+実行前にユーザーの了承を得る。** Pixel 7a で使えることを確かめた。エラーになったら AT-10 と AT-11 の Android を SKIP とする。
 
 ```bash
 adb shell cmd connectivity get-chain3-enabled                                      # 変える前の状態を控える

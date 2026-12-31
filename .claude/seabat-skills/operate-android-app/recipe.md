@@ -35,10 +35,30 @@ adb shell monkey -p dev.seabat.cop -c android.intent.category.LAUNCHER 1
   そこで止まってユーザーに確認する
 - **画面がロックされていると操作できない**。エージェントは解除せずユーザーに依頼する。ロック中に再起動すると、解除するまで
   アプリが見えず `Activity class ... does not exist` になる（2026-12-29 に `Pixel_9` AVD で発生）
-- 日本語は `adb shell input text` で入力できない。テストの入力値は ASCII に置き換える
+- 日本語は `adb shell input text` で入力できない（`NullPointerException` になる）。テストの入力値は ASCII に置き換える
+- 長い URL は `adb shell input text` で一度に送ると途中で切れる（約3,300文字が約1,065文字で切れた）。300文字ずつ送り、
+  欄の文字が元と一致することを確かめる。欄を全部消すときは `adb shell input keycombination 113 29` の後に
+  `adb shell input keyevent 67`
+- 最近のアプリから閉じてもプロセスは残る。再起動を確かめるときは `adb shell am force-stop dev.seabat.cop` を使う
+  （OS がアラームを消すため、通知の登録を確かめる手順より後にする）
+- `adb install -r` の約2秒後に、受信処理が通知を合わせ直し、前面にあったアプリが開き直されることがある（Pixel 7a）。
+  上書き前後の通知の登録を区別するときは、上書きの前にアプリをホームへ下げておく（この手順で防げるかは未確認）
 - 日本語キーボードでは、送った英字や URL が全角やかなになることがある。送った後は入力候補の先頭を押し、欄の文字を
   確かめてから保存する
 - 数秒で消える表示は `adb shell screenrecord` で録画してコマを確かめる（1枚ずつの撮影では取りこぼす）。端末の録画ファイルは消す
+
+### 通信を止める・戻す
+
+Wi-Fi は切らず、COP の通信だけを OS のファイアウォールで止める（Pixel 7a で使えることを確かめた）。端末の設定を
+一時的に変えるため、**実行前にユーザーの了承を得る**。変える前の状態を控え、終わったら必ず元に戻す。
+
+```bash
+adb shell cmd connectivity get-chain3-enabled                                      # 変える前の状態を控える
+adb shell cmd connectivity set-chain3-enabled true
+adb shell cmd connectivity set-package-networking-enabled false dev.seabat.cop     # 止める
+adb shell cmd connectivity set-package-networking-enabled true dev.seabat.cop      # 戻す
+adb shell cmd connectivity set-chain3-enabled false                                # 控えた状態が false のとき
+```
 
 ## 画面遷移マップ
 
@@ -50,6 +70,7 @@ adb shell monkey -p dev.seabat.cop -c android.intent.category.LAUNCHER 1
 | 予約の登録 | 予約の一覧の `予約を登録`（0件なら中央のボタン、1件以上なら右下の「+」）、またはこれからの予約がないときのホームの `予約を登録` | `戻る` ボタンか戻るキー |
 | 予約の詳細 | 予約の一覧かホームのカード | `戻る` ボタンか戻るキー |
 | 予約の編集 | 予約の詳細の `編集`（鉛筆） | `戻る` ボタンか戻るキー |
+| ページを撮影（全画面） | 予約の登録・編集で、スイーツの URL を入れて `予約画面をスクショする` | 左上の `戻る` ボタンか戻るキー |
 | スイーツの一覧 | `スイーツ` タブ（上部の `スイーツ` が選ばれた状態で開く） | タブで移る |
 | スイーツの登録 | スイーツの一覧の `スイーツを登録`（0件なら中央のボタン、1件以上なら右下の「+」） | `戻る` ボタンか戻るキー |
 | スイーツの詳細 | スイーツの一覧かホームの `お気に入りのスイーツ` のカード、または予約・レポートの詳細の `スイーツ` の行 | `戻る` ボタンか戻るキー |
@@ -88,10 +109,16 @@ adb shell monkey -p dev.seabat.cop -c android.intent.category.LAUNCHER 1
 - 通知の許可は、予約を初めて保存するときに求められる。どちらを選んでも予約は保存される
 - 通知は前日の20時と2時間前に出る。過ぎた時刻の分は登録されない
 - 実機では通知が指定時刻より数分遅れることがある。10分ほど待つ前提で、通知が出たことを確かめてから次の操作に進む
-- 登録済みの通知は `adb shell dumpsys alarm | grep -A4 "walarm\*:dev.seabat.cop"` で見る。1つの通知につき2件ある（先に届いたほうで出し、もう片方は取り消す）
+- 登録中の通知は `adb shell dumpsys alarm | grep -A2 "RTC_WAKEUP #.*Alarm{.* dev.seabat.cop}"` で見る。1つの通知につき
+  2件ある（先に届いたほうで出し、もう片方は取り消す）。`walarm*:dev.seabat.cop` の検索は、取り消し済みの履歴
+  （`Reason=alarm_cancelled`）にも当たるため使わない
 - 時計を通知の5秒前に進めると、すぐに通知が出る。アプリを `force-stop` すると OS がアラームを消すため、
   止まった状態は `adb shell run-as dev.seabat.cop kill -9 <pid>` で作る
 - 許可を与えるには `adb shell pm grant dev.seabat.cop android.permission.POST_NOTIFICATIONS`
+- 日付の初期値は翌日のため、今日を選ぶには前の月へ戻ることがある
+- 時計盤は24時間表示で、時を選ぶと分に進む。分を盤のタップで選ぶと5分刻みになる
+- 撮影画面の下のボタンは `前のページ` と `撮影`。WebView の文字とリンクは `uiautomator dump` で読める。
+  撮って保存した画像は `adb shell run-as dev.seabat.cop ls files/images` で確かめる
 
 ## スイーツの一覧・登録・編集
 
@@ -115,6 +142,8 @@ adb shell monkey -p dev.seabat.cop -c android.intent.category.LAUNCHER 1
 ## お店の登録・編集
 
 - 保存すると、登録は一覧へ、編集は詳細へ戻る。店名が空の間は `保存` を押せない
+- お店のページから画像を作っている間に `戻る` を押すと、お店は保存されたまま画像なしで一覧に戻る。触れても
+  動かないことを確かめるときは、ページの上だけを押す
 - 画像は `写真`・`カメラ`・`画像URL` のどれかから取り込む。取り込むと `画像を外す` が出る
 - `画像URL` は https の画像だけを受け付ける。確認には `https://www.gstatic.com/webp/gallery/1.jpg` を使える
 - 写真の選択画面は英語表示で、写真を選んだ後に `Done` を押す。カメラは `Shutter` → `Done`
