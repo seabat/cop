@@ -31,3 +31,6 @@ node_modules/
 # Claude Code（個人設定とテストの証跡）
 .claude/settings.local.json
 .claude/seabat-skills/screenshots/
+
+# iOS の開発チームの ID（手元だけの設定）
+iosApp/Configuration/Local.xcconfig
