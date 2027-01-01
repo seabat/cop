@@ -63,6 +63,21 @@ goToPageCapture = { url ->
 }
 ```
 
+## 表示中のページの画像と URL を組にするとき
+
+WebView の URL のプロパティは、画面に前のページが残っているうちに移動先の URL を返すことがある。撮った画像と
+組にする URL には使わない。
+
+- **Android**: `webView.url` を使わない（Pixel 7a では約0.1秒早く移動先へ替わる）。`doUpdateVisitedHistory` の後に
+  `postVisualStateCallback` で描けるのを待って控えた URL を使い、画面を写した後に控えが替わっていたら写し直す。
+  `onPageCommitVisible` は pushState などのページ内の移動では呼ばれないため、控えるきっかけにしない
+- **iOS**: `webView.URL`（読み込みの途中）と `backForwardList.currentItem`（「前のページ」で戻る途中）を使わない。
+  ページ自身から `location.href` を、待つ時間に上限を付けて取る。ユーザーが見ているページは
+  `WKSnapshotConfiguration.afterScreenUpdates = false` で写す（描かれるのを待つと、移動先が写る）
+- iOS では、この形でも「前のページ」の直後（約0.15秒）に撮ると画像と URL が食い違うことがある
+
+実装は `WebPageView.android.kt` / `WebPageView.ios.kt`。
+
 ---
 
 ## 判定基準
@@ -82,3 +97,4 @@ ViewModel・コルーチンを扱うもの（`@Composable`・`LaunchedEffect`・
 | CK-7 | 推奨 | `LazyColumn` / `LazyRow` の `items` に安定した `key` を渡している |
 | CK-8 | 推奨 | `AndroidView` に自分で背景を塗る View（`WebView` など）を置くとき、`clipToBounds()` を付けている |
 | CK-9 | 必須 | アプリ全体で1つの置き場所を通して画面の間でデータを渡すとき、閉じる途中の画面からは相手の画面を開かず、相手の画面を開くときに置き場所の前のデータを消している |
+| CK-10 | 推奨 | WebView の画像と URL を組にするとき、`webView.url`（Android）や `webView.URL`・`backForwardList.currentItem`（iOS）を使わず、Android は描けるようになったページの URL を控えて使い、iOS はページ自身の `location.href` を使っている |
