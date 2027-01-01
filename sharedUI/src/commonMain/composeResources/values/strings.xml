@@ -137,6 +137,8 @@
     <string name="reservation_capture_no_url">予約画面をスクショするには、予約の URL を入れてください</string>
     <string name="reservation_capture_not_https">予約画面をスクショするには、https:// で始まる URL を入れてください</string>
     <string name="reservation_capture_image">予約画面のスクショ</string>
+    <!-- スクショを飾る黒板の、飾りの文字 -->
+    <string name="reservation_board_title">Reservation</string>
 
     <!-- 設定 -->
     <string name="settings_category">種類の管理</string>

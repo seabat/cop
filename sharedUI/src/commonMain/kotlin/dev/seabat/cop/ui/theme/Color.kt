@@ -75,3 +75,12 @@ internal val surfaceContainerLowDark = Color(0xFF2C1F18)
 internal val surfaceContainerDark = Color(0xFF31231C)
 internal val surfaceContainerHighDark = Color(0xFF3C2D25)
 internal val surfaceContainerHighestDark = Color(0xFF48382F)
+
+// ウェルカムボード（木枠の黒板）。実物の色に見せるため、ライトとダークで変えない
+internal val boardSurface = Color(0xFF2B312E)
+internal val boardChalk = Color(0xFFF6F1E7)
+internal val boardWoodTop = Color(0xFFB98557)
+internal val boardWoodLeft = Color(0xFFA87448)
+internal val boardWoodRight = Color(0xFF8C5C36)
+internal val boardWoodBottom = Color(0xFF7C4F2D)
+internal val boardWoodLeg = Color(0xFF6F4528)

@@ -35,6 +35,7 @@ import cop.sharedui.generated.resources.event_24px
 import cop.sharedui.generated.resources.image_remove
 import cop.sharedui.generated.resources.photo_camera_24px
 import cop.sharedui.generated.resources.reservation_add_title
+import cop.sharedui.generated.resources.reservation_board_title
 import cop.sharedui.generated.resources.reservation_capture
 import cop.sharedui.generated.resources.reservation_capture_image
 import cop.sharedui.generated.resources.reservation_capture_no_url
@@ -53,6 +54,7 @@ import dev.seabat.cop.ui.components.EmptyState
 import dev.seabat.cop.ui.components.FormTextField
 import dev.seabat.cop.ui.components.MessageDialog
 import dev.seabat.cop.ui.components.ShopAndSweetsInput
+import dev.seabat.cop.ui.components.WelcomeBoard
 import dev.seabat.cop.ui.components.rememberFormTextState
 import dev.seabat.cop.ui.media.PageCaptureResult
 import dev.seabat.cop.ui.navigation.Screen
@@ -254,10 +256,12 @@ private fun ReservationPageInput(
         }
         if (isImporting) CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
         if (image != null) {
-            CapturedPageImage(
-                image = image,
-                contentDescription = stringResource(Res.string.reservation_capture_image)
-            )
+            WelcomeBoard(title = stringResource(Res.string.reservation_board_title)) {
+                CapturedPageImage(
+                    image = image,
+                    contentDescription = stringResource(Res.string.reservation_capture_image)
+                )
+            }
             TextButton(onClick = onRemoveClick, enabled = !isImporting && !isSaving) {
                 Text(stringResource(Res.string.image_remove))
             }
