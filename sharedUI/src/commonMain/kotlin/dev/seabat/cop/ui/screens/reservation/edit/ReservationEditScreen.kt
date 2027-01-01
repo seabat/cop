@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +18,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -47,6 +51,7 @@ import dev.seabat.cop.ui.components.DateTimeInput
 import dev.seabat.cop.ui.components.EditFormLayout
 import dev.seabat.cop.ui.components.EmptyState
 import dev.seabat.cop.ui.components.FormTextField
+import dev.seabat.cop.ui.components.MessageDialog
 import dev.seabat.cop.ui.components.ShopAndSweetsInput
 import dev.seabat.cop.ui.components.rememberFormTextState
 import dev.seabat.cop.ui.media.PageCaptureResult
@@ -194,10 +199,42 @@ private fun ReservationPageInput(
     onRemoveClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var isUnavailableReasonShown by remember { mutableStateOf(false) }
+    val unavailableReason =
+        when (page) {
+            is ReservationCapturePage.Available -> null
+            ReservationCapturePage.NoUrl -> Res.string.reservation_capture_no_url
+            ReservationCapturePage.NotHttps -> Res.string.reservation_capture_not_https
+        }
+    if (isUnavailableReasonShown && unavailableReason != null) {
+        MessageDialog(
+            message = stringResource(unavailableReason),
+            onDismiss = { isUnavailableReasonShown = false }
+        )
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier.fillMaxWidth()) {
+        // 使える URL がない間は、見た目だけを無効にする。押すと、使えない理由を知らせる
+        val buttonColors = ButtonDefaults.outlinedButtonColors()
         OutlinedButton(
-            onClick = { if (page is ReservationCapturePage.Available) onCaptureClick(page.url) },
-            enabled = page is ReservationCapturePage.Available && !isImporting && !isSaving,
+            onClick = {
+                if (page is ReservationCapturePage.Available) {
+                    onCaptureClick(page.url)
+                } else {
+                    isUnavailableReasonShown = true
+                }
+            },
+            enabled = !isImporting && !isSaving,
+            colors =
+                if (unavailableReason == null) {
+                    buttonColors
+                } else {
+                    buttonColors.copy(contentColor = buttonColors.disabledContentColor)
+                },
+            border =
+                ButtonDefaults.outlinedButtonBorder(
+                    enabled = unavailableReason == null && !isImporting && !isSaving
+                ),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) {
             Icon(
@@ -207,19 +244,6 @@ private fun ReservationPageInput(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(stringResource(Res.string.reservation_capture))
-        }
-        val disabledReason =
-            when (page) {
-                is ReservationCapturePage.Available -> null
-                ReservationCapturePage.NoUrl -> Res.string.reservation_capture_no_url
-                ReservationCapturePage.NotHttps -> Res.string.reservation_capture_not_https
-            }
-        if (disabledReason != null) {
-            Text(
-                text = stringResource(disabledReason),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
         if (importError != null) {
             Text(

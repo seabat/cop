@@ -134,8 +134,8 @@
     <string name="reservation_delete_message">この操作は取り消せません。</string>
 
     <string name="reservation_capture">予約画面をスクショする</string>
-    <string name="reservation_capture_no_url">予約の URL を入れると使えます</string>
-    <string name="reservation_capture_not_https">https:// で始まる URL を入れると使えます</string>
+    <string name="reservation_capture_no_url">予約画面をスクショするには、予約の URL を入れてください</string>
+    <string name="reservation_capture_not_https">予約画面をスクショするには、https:// で始まる URL を入れてください</string>
     <string name="reservation_capture_image">予約画面のスクショ</string>
 
     <!-- 設定 -->
