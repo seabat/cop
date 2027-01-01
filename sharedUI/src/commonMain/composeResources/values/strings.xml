@@ -128,6 +128,8 @@
     <string name="reservation_add_title">予約の登録</string>
     <string name="reservation_edit_title">予約の編集</string>
     <string name="reservation_date_time">予約の日時</string>
+    <string name="reservation_shop_new_hint">未登録の店名です</string>
+    <string name="reservation_sweets_new_hint">未登録のスイーツ名です</string>
     <string name="reservation_url">予約の URL</string>
     <string name="reservation_open_url">予約のページを開く</string>
     <string name="reservation_delete_title">予約を削除しますか？</string>
@@ -186,6 +188,10 @@
     <string name="page_shot_title">ページを撮影</string>
     <string name="page_shot_take">撮影</string>
     <string name="page_shot_trim">トリミング</string>
+    <string name="page_shot_range_full">撮影範囲は、見えている範囲の全て</string>
+    <string name="page_shot_range_half">撮影範囲は、縦幅が半分</string>
+    <string name="page_shot_range_up">撮影範囲を上へ動かす</string>
+    <string name="page_shot_range_down">撮影範囲を下へ動かす</string>
     <string name="page_shot_previous">前のページ</string>
     <string name="page_shot_reload">読み直す</string>
     <string name="page_shot_error_load">ページを開けませんでした。URL と通信状態を確認してください</string>

@@ -35,6 +35,15 @@ class ShopAndSweetsTest {
     }
 
     @Test
+    fun 登録済みのお店につながらないときだけ知らせる() {
+        val shops = listOf(Shop(id = 1, name = "店"))
+        assertFalse(ShopAndSweets(shopName = " ").isUnregisteredShop(shops))
+        assertFalse(ShopAndSweets(shopName = " 店 ").isUnregisteredShop(shops))
+        assertFalse(ShopAndSweets().withShop(shops.first()).isUnregisteredShop(shops))
+        assertTrue(ShopAndSweets(shopName = "別の店").isUnregisteredShop(shops))
+    }
+
+    @Test
     fun 登録済みのスイーツにつながらないときだけ知らせる() {
         val all = listOf(tart)
         val form = ShopAndSweets(sweetsName = "タルト")

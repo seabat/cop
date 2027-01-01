@@ -41,6 +41,10 @@ data class ShopAndSweets(
         return sweets.filter { isSameShop(it) && it.name.contains(sweetsName.trim(), ignoreCase = true) }
     }
 
+    /** 保存しても、登録済みのお店につながらないか */
+    fun isUnregisteredShop(shops: List<Shop>): Boolean =
+        shopId == null && shopName.isNotBlank() && shops.none { it.name == shopName.trim() }
+
     /** 保存しても、登録済みのスイーツにつながらないか */
     fun isUnregisteredSweets(sweets: List<Sweets>): Boolean =
         sweetsId == null && isFilled && sweets.none { it.name == sweetsName.trim() && isExactShop(it) }

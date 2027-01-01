@@ -26,11 +26,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -46,14 +51,22 @@ import cop.sharedui.generated.resources.page_shot_error_navigation
 import cop.sharedui.generated.resources.page_shot_error_resend
 import cop.sharedui.generated.resources.page_shot_error_resend_move
 import cop.sharedui.generated.resources.page_shot_previous
+import cop.sharedui.generated.resources.page_shot_range_down
+import cop.sharedui.generated.resources.page_shot_range_full
+import cop.sharedui.generated.resources.page_shot_range_half
+import cop.sharedui.generated.resources.page_shot_range_up
 import cop.sharedui.generated.resources.page_shot_reload
 import cop.sharedui.generated.resources.page_shot_take
 import cop.sharedui.generated.resources.page_shot_title
 import cop.sharedui.generated.resources.page_shot_trim
 import cop.sharedui.generated.resources.refresh_24px
 import dev.seabat.cop.ui.components.AppBar
+import dev.seabat.cop.ui.components.CaptureRangeOverlay
 import dev.seabat.cop.ui.components.EmptyState
+import dev.seabat.cop.ui.components.ShutterOverlay
+import dev.seabat.cop.ui.components.ShutterState
 import dev.seabat.cop.ui.media.BlockedAction
+import dev.seabat.cop.ui.media.CaptureRange
 import dev.seabat.cop.ui.media.CapturedWebPage
 import dev.seabat.cop.ui.media.ManualCaptureState
 import dev.seabat.cop.ui.media.ManualWebPageCapturer
@@ -63,6 +76,9 @@ import dev.seabat.cop.ui.navigation.Screen
 import dev.seabat.cop.ui.theme.CopTheme
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+
+/** 読み上げの操作で、1回に撮影範囲を動かす量 */
+private const val RANGE_STEP = 0.1f
 
 /**
  * Web ページを操作し、見えている範囲を画像にする画面
@@ -82,28 +98,36 @@ fun PageCaptureScreen(
     val currentOnCaptured by rememberUpdatedState(onCaptured)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var loadCount by remember { mutableIntStateOf(0) }
+    val shutter = remember { ShutterState() }
     val capturer =
         remember(url, lifecycle, loadCount) {
-            ManualWebPageCapturer(lifecycle.currentStateFlow) { currentOnCaptured(it) }
+            ManualWebPageCapturer(lifecycle.currentStateFlow, shutter::play) { currentOnCaptured(it) }
         }
     val state by capturer.state.collectAsStateWithLifecycle()
+    var range by remember { mutableStateOf(CaptureRange.Full) }
 
     PageCaptureContent(
         state = state,
+        range = range,
+        shutter = shutter,
         onBackClick = onBackClick,
         onReloadClick = {
             // ページの表示が使えないときだけ、WebView を作り直して最初のページから開く
             if (state.loadFailure == PageLoadFailure.PAGE_LOST) loadCount++ else capturer.reload()
         },
         onPreviousClick = capturer::goBack,
-        onCaptureClick = capturer::capture,
+        onRangeChange = { change -> range = change(range) },
+        onCaptureClick = { capturer.capture(range) },
         modifier = modifier
     ) { pageModifier ->
         WebPageView(url = url, controller = capturer, isOperable = true, modifier = pageModifier)
     }
 }
 
-/** @param page ページの表示。プレビューでは WebView を使えないため、差し替えられるようにしている */
+/**
+ * @param onRangeChange 今の撮影範囲を受け取って、新しい範囲を返す処理を渡す
+ * @param page ページの表示。プレビューでは WebView を使えないため、差し替えられるようにしている
+ */
 @Composable
 private fun PageCaptureContent(
     state: ManualCaptureState,
@@ -112,6 +136,9 @@ private fun PageCaptureContent(
     onPreviousClick: () -> Unit,
     onCaptureClick: () -> Unit,
     modifier: Modifier = Modifier,
+    range: CaptureRange = CaptureRange.Full,
+    shutter: ShutterState = remember { ShutterState() },
+    onRangeChange: ((CaptureRange) -> CaptureRange) -> Unit = {},
     page: @Composable (Modifier) -> Unit
 ) {
     Column(modifier = modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
@@ -129,7 +156,8 @@ private fun PageCaptureContent(
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             // ページの表示を外すことで、最初から開き直すときに WebView を作り直す
             if (state.loadFailure != PageLoadFailure.PAGE_LOST) page(Modifier.fillMaxSize())
-            // Android は画面に出ている内容をそのまま写すため、ページの上に重ねるのは、撮影できないこの間だけにする。
+            // Android は画面に出ている内容をそのまま写すため、ページの上に重ねるのは、撮影できないこの間と、
+            // 撮影範囲の外、撮り終えた後のシャッターだけにする。
             // ページの表示を外さずに隠すのは、履歴を残して前のページに戻れるようにするため
             if (state.isPageHidden) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -140,7 +168,14 @@ private fun PageCaptureContent(
                         onActionClick = onReloadClick
                     )
                 }
+            } else if (range != CaptureRange.Full) {
+                CaptureRangeOverlay(
+                    range = range,
+                    // 撮影中に動かすと、見えている範囲と撮れた画像が食い違う
+                    onMove = { delta -> if (!state.isCapturing) onRangeChange { it.movedBy(delta) } }
+                )
             }
+            ShutterOverlay(state = shutter, range = range)
         }
         val isPageKept = state.loadFailure == PageLoadFailure.PAGE_KEPT
         if (isPageKept || state.isMoveBlocked) {
@@ -179,14 +214,12 @@ private fun PageCaptureContent(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            // TODO: 押すたびに、撮影範囲を「見えている範囲の全て」と「横幅は同じで縦幅が半分」で切り替える
-            OutlinedButton(
-                onClick = {},
+            TrimButton(
+                range = range,
+                onRangeChange = onRangeChange,
                 enabled = !state.isCapturing,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-            ) {
-                Text(stringResource(Res.string.page_shot_trim))
-            }
+                modifier = Modifier.weight(1f)
+            )
             Button(
                 onClick = onCaptureClick,
                 enabled = state.canCapture,
@@ -195,6 +228,45 @@ private fun PageCaptureContent(
                 Text(stringResource(Res.string.page_shot_take))
             }
         }
+    }
+}
+
+/**
+ * 押すたびに、撮影範囲を「見えている範囲の全て」と「横幅は同じで縦幅が半分」で切り替えるボタン
+ *
+ * 読み上げを使う人はページの上のドラッグをしにくいため、範囲の移動もこのボタンの操作として選べるようにする
+ */
+@Composable
+private fun TrimButton(
+    range: CaptureRange,
+    onRangeChange: ((CaptureRange) -> CaptureRange) -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val isFull = range == CaptureRange.Full
+    val rangeDescription =
+        stringResource(if (isFull) Res.string.page_shot_range_full else Res.string.page_shot_range_half)
+    val upLabel = stringResource(Res.string.page_shot_range_up)
+    val downLabel = stringResource(Res.string.page_shot_range_down)
+
+    fun moveAction(label: String, delta: Float) =
+        CustomAccessibilityAction(label) {
+            onRangeChange { it.movedBy(delta) }
+            true
+        }
+
+    OutlinedButton(
+        onClick = { onRangeChange { if (it == CaptureRange.Full) CaptureRange.Half else CaptureRange.Full } },
+        enabled = enabled,
+        modifier =
+            modifier.heightIn(min = 48.dp).semantics {
+                stateDescription = rangeDescription
+                if (!isFull && enabled) {
+                    customActions = listOf(moveAction(upLabel, -RANGE_STEP), moveAction(downLabel, RANGE_STEP))
+                }
+            }
+    ) {
+        Text(stringResource(Res.string.page_shot_trim))
     }
 }
 
@@ -247,6 +319,23 @@ fun PageCaptureScreenPreview() {
     CopTheme {
         PageCaptureContent(
             state = ManualCaptureState(isVisible = true),
+            onBackClick = {},
+            onReloadClick = {},
+            onPreviousClick = {},
+            onCaptureClick = {}
+        ) { pageModifier ->
+            Box(modifier = pageModifier.background(MaterialTheme.colorScheme.surfaceContainerHigh))
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun PageCaptureScreenTrimmedPreview() {
+    CopTheme {
+        PageCaptureContent(
+            state = ManualCaptureState(isLoading = false, isVisible = true),
+            range = CaptureRange.Half.movedBy(0.2f),
             onBackClick = {},
             onReloadClick = {},
             onPreviousClick = {},

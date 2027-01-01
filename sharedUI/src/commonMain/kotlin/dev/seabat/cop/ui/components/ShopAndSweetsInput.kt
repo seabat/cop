@@ -17,6 +17,7 @@ import org.jetbrains.compose.resources.stringResource
  * 店名とスイーツ名の入力。スイーツを選ぶと、店名も入る
  *
  * @param onChange 今の値を受け取って、新しい値を返す処理を渡す
+ * @param newShopHint 登録済みのお店につながらないときの案内。null なら出さない
  * @param newSweetsHint 登録済みのスイーツにつながらないときの案内。null なら出さない
  */
 @Composable
@@ -26,6 +27,7 @@ fun ShopAndSweetsInput(
     sweets: List<Sweets>,
     onChange: ((ShopAndSweets) -> ShopAndSweets) -> Unit,
     modifier: Modifier = Modifier,
+    newShopHint: String? = null,
     newSweetsHint: String? = null
 ) {
     val shopNameState = rememberFormTextState(value.shopName)
@@ -39,6 +41,7 @@ fun ShopAndSweetsInput(
             shops = shops,
             onShopNameChange = { text -> onChange { it.withShopName(text) } },
             onShopSelect = { shop -> onChange { it.withShop(shop) } },
+            hint = newShopHint?.takeIf { value.isUnregisteredShop(shops) },
             state = shopNameState
         )
         SuggestTextField(

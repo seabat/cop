@@ -42,6 +42,8 @@ import cop.sharedui.generated.resources.reservation_capture_no_url
 import cop.sharedui.generated.resources.reservation_capture_not_https
 import cop.sharedui.generated.resources.reservation_date_time
 import cop.sharedui.generated.resources.reservation_edit_title
+import cop.sharedui.generated.resources.reservation_shop_new_hint
+import cop.sharedui.generated.resources.reservation_sweets_new_hint
 import cop.sharedui.generated.resources.reservation_url
 import cop.sharedui.generated.resources.shop_phone
 import dev.seabat.cop.domain.model.RunStatus
@@ -158,7 +160,9 @@ private fun ReservationEditForm(
                 if (changed.phoneNumber != form.phoneNumber) phoneNumberState.replace(changed.phoneNumber)
                 if (changed.url != form.url) urlState.replace(changed.url)
                 viewModel.updateForm { it.withNames(change(it.names), shops, sweets) }
-            }
+            },
+            newShopHint = stringResource(Res.string.reservation_shop_new_hint),
+            newSweetsHint = stringResource(Res.string.reservation_sweets_new_hint)
         )
         FormTextField(
             state = phoneNumberState,

@@ -31,7 +31,7 @@ class WebPageCapturerTest {
             launch {
                 capturer.run(
                     object : WebPage {
-                        override suspend fun capture(): CapturedWebPage? {
+                        override suspend fun capture(range: CaptureRange, onShot: () -> Unit): CapturedWebPage? {
                             captureCount++
                             return capture.invoke()?.let { CapturedWebPage(it, url = null) }
                         }
