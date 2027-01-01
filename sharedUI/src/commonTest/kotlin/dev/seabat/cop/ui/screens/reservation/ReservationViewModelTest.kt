@@ -329,6 +329,107 @@ class ReservationViewModelTest {
         )
     }
 
+    private val capturedUrl = "https://example.com/captured"
+
+    private fun ReservationForm.change(change: ShopAndSweets.() -> ShopAndSweets) = withNames(names.change(), shops, sweets)
+
+    /** 登録済みのスイーツを選んだ後に撮影した予約 */
+    private fun capturedForm() = ReservationForm(dateTime = now).change { withSweets(tart) }.withCapturedUrl(capturedUrl)
+
+    @Test
+    fun 撮影で入ったURLを手で直すとスイーツを選んでも変えない() {
+        val edited = capturedForm().copy(url = "$capturedUrl?edited")
+        assertEquals("$capturedUrl?edited", edited.change { withSweets(pudding) }.url)
+    }
+
+    @Test
+    fun 撮ったページのURLは手で入れたURLも置き換え次に撮るページになる() {
+        val typed = ReservationForm(dateTime = now, url = "https://example.com/typed")
+        val captured = typed.withCapturedUrl(capturedUrl)
+        assertEquals(capturedUrl, captured.url)
+        assertEquals(ReservationCapturePage.Available(capturedUrl), captured.capturePage(sweets))
+        assertEquals("$capturedUrl/next", captured.withCapturedUrl("$capturedUrl/next").url)
+    }
+
+    @Test
+    fun 撮ったページのURLを取得できなければ変えない() {
+        val form = capturedForm()
+        listOf(null, "", "  ").forEach { assertEquals(form, form.withCapturedUrl(it), "url=$it") }
+    }
+
+    @Test
+    fun 撮影の後に別のスイーツを選ぶとそのスイーツのURLに替わる() {
+        assertEquals(pudding.url, capturedForm().change { withSweets(pudding) }.url)
+    }
+
+    @Test
+    fun 撮影の後にURLのないスイーツを選ぶとURLが空になり開くページがない() {
+        val selected = capturedForm().change { withSweets(noUrl) }
+        assertEquals("", selected.url)
+        assertEquals(ReservationCapturePage.NoUrl, selected.capturePage(sweets))
+    }
+
+    @Test
+    fun 撮影の後に名前や店を変えても撮ったページのURLは残りスイーツを選ぶと替わる() {
+        val changes: List<ShopAndSweets.() -> ShopAndSweets> =
+            listOf({ withSweetsName("知らない") }, { withShopName("知らない店") }, { withShop(otherShop) })
+        changes.forEach { change ->
+            val changed = capturedForm().change(change)
+            assertEquals(capturedUrl, changed.url)
+            // 同じスイーツの選び直しを含む
+            assertEquals(tart.url, changed.change { withSweets(tart) }.url)
+            assertEquals(pudding.url, changed.change { withSweets(pudding) }.url)
+        }
+    }
+
+    @Test
+    fun スイーツを候補から選んでいない予約でも撮ったページのURLは選ぶまで残る() {
+        val captured =
+            ReservationForm(dateTime = now)
+                .change { withSweetsName("手入力") }
+                .withCapturedUrl(capturedUrl)
+        val changed = captured.change { withSweetsName("別の名前") }.change { withShopName("知らない店") }
+        assertEquals(capturedUrl, changed.url)
+        assertEquals(tart.url, changed.change { withSweets(tart) }.url)
+    }
+
+    @Test
+    fun スイーツを選び直した後に手で入れた同じURLは撮影で入ったものと扱わない() {
+        val typed = capturedForm().change { withSweets(pudding) }.copy(url = capturedUrl)
+        assertEquals(capturedUrl, typed.change { withSweets(tart) }.url)
+    }
+
+    @Test
+    fun 撮ったページのURLは保存され開き直した後はスイーツを選んでも変えない() = runTest {
+        val viewModel = editViewModel(3)
+        advanceUntilIdle()
+        viewModel.updateForm { it.withCapturedUrl(capturedUrl) }
+        viewModel.save()
+        advanceUntilIdle()
+        assertEquals(capturedUrl, saved.single().url)
+
+        source.value = RunStatus.Success(saved.single().copy(sweetsId = tart.id))
+        val reopened = editViewModel(3)
+        advanceUntilIdle()
+        assertEquals(capturedUrl, reopened.form.value.url)
+        assertEquals(capturedUrl, reopened.form.value.change { withSweets(pudding) }.url)
+    }
+
+    @Test
+    fun 開き直した予約のURLがスイーツのURLと同じなら選び直すと替わる() {
+        val form = ReservationForm.from(reservation.copy(sweetsId = tart.id, url = tart.url))
+        assertEquals(pudding.url, form.change { withSweets(pudding) }.url)
+    }
+
+    @Test
+    fun アプリが終了させられても撮影で入ったURLと分かる() = runTest {
+        val handle = SavedStateHandle()
+        editViewModel(0, handle).updateForm { it.withCapturedUrl(capturedUrl) }
+        val restored = editViewModel(0, handle)
+        advanceUntilIdle()
+        assertEquals(tart.url, restored.form.value.change { withSweets(tart) }.url)
+    }
+
     @Test
     fun 削除後は見つからない表示にしない() = runTest {
         val viewModel =
