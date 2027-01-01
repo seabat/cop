@@ -12,7 +12,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -34,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.skydoves.navgraph.annotations.NavDestination
 import com.github.skydoves.navgraph.annotations.NavPreview
 import cop.sharedui.generated.resources.Res
+import cop.sharedui.generated.resources.chevron_left_24px
 import cop.sharedui.generated.resources.link_24px
 import cop.sharedui.generated.resources.page_shot_error_capture
 import cop.sharedui.generated.resources.page_shot_error_load
@@ -44,6 +49,8 @@ import cop.sharedui.generated.resources.page_shot_previous
 import cop.sharedui.generated.resources.page_shot_reload
 import cop.sharedui.generated.resources.page_shot_take
 import cop.sharedui.generated.resources.page_shot_title
+import cop.sharedui.generated.resources.page_shot_trim
+import cop.sharedui.generated.resources.refresh_24px
 import dev.seabat.cop.ui.components.AppBar
 import dev.seabat.cop.ui.components.EmptyState
 import dev.seabat.cop.ui.media.BlockedAction
@@ -54,6 +61,7 @@ import dev.seabat.cop.ui.media.PageLoadFailure
 import dev.seabat.cop.ui.media.WebPageView
 import dev.seabat.cop.ui.navigation.Screen
 import dev.seabat.cop.ui.theme.CopTheme
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -108,10 +116,7 @@ private fun PageCaptureContent(
 ) {
     Column(modifier = modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
         AppBar(title = stringResource(Res.string.page_shot_title), onBackClick = onBackClick)
-        // 読み込みが終わったときにページの大きさが変わらないよう、高さを空けておく
-        Box(modifier = Modifier.fillMaxWidth().height(4.dp)) {
-            if (state.isLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        }
+        PageControlBar(state = state, onPreviousClick = onPreviousClick, onReloadClick = onReloadClick)
         val loadErrorMessage =
             stringResource(
                 when (state.blockedAction) {
@@ -150,7 +155,7 @@ private fun PageCaptureContent(
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.weight(1f)
                 )
-                // 移動をやめただけなら、読み込めなかったページはない
+                // 移動や読み直しをやめただけなら、読み込めなかったページはない
                 if (isPageKept) {
                     TextButton(
                         onClick = onReloadClick,
@@ -174,13 +179,13 @@ private fun PageCaptureContent(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            // 戻れるページがあるかは、ページ内の JavaScript による移動で変わっても知らされないため、押せるままにする
+            // TODO: 押すたびに、撮影範囲を「見えている範囲の全て」と「横幅は同じで縦幅が半分」で切り替える
             OutlinedButton(
-                onClick = onPreviousClick,
-                enabled = state.loadFailure != PageLoadFailure.PAGE_LOST && !state.isCapturing,
+                onClick = {},
+                enabled = !state.isCapturing,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp)
             ) {
-                Text(stringResource(Res.string.page_shot_previous))
+                Text(stringResource(Res.string.page_shot_trim))
             }
             Button(
                 onClick = onCaptureClick,
@@ -189,6 +194,48 @@ private fun PageCaptureContent(
             ) {
                 Text(stringResource(Res.string.page_shot_take))
             }
+        }
+    }
+}
+
+/** ページを操作するバー。ページやタイトルと見分けられるように、タブバーと同じ色の面にする */
+@Composable
+private fun PageControlBar(
+    state: ManualCaptureState,
+    onPreviousClick: () -> Unit,
+    onReloadClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(modifier = modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column {
+            Row(modifier = Modifier.padding(horizontal = 4.dp)) {
+                // 戻れるページがあるかは、ページ内の JavaScript による移動で変わっても知らされないため、押せるままにする
+                IconButton(
+                    onClick = onPreviousClick,
+                    enabled = state.loadFailure != PageLoadFailure.PAGE_LOST && !state.isCapturing,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(Res.drawable.chevron_left_24px),
+                        contentDescription = stringResource(Res.string.page_shot_previous)
+                    )
+                }
+                IconButton(
+                    onClick = onReloadClick,
+                    enabled = state.canRefresh,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(Res.drawable.refresh_24px),
+                        contentDescription = stringResource(Res.string.page_shot_reload)
+                    )
+                }
+            }
+            // 読み込みが終わったときにページの大きさが変わらないよう、高さを空けておく
+            Box(modifier = Modifier.fillMaxWidth().height(4.dp)) {
+                if (state.isLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
 }

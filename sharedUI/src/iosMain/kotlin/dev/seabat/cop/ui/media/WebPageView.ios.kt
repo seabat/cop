@@ -218,18 +218,26 @@ private class PageNavigationDelegate(
     private var allowedRequest: NSURLRequest? = null
     private var startedRequest: NSURLRequest? = null
 
+    // 表示中のページを読み込んだ移動
+    private var visibleRequest: NSURLRequest? = null
+
     // 最後に許可した移動が、履歴の移動なら、その前の startedRequest
     private var requestBeforeHistoryMove: NSURLRequest? = null
 
     /**
-     * 最後に始まった読み込みをやり直す
+     * 表示中のページを読み直す。最後の読み込みがまだ表示されていないか失敗したときは、その読み込みをやり直す
      *
      * 失敗しても前のページが表示されたままなので、WKWebView の reload() では、失敗したページではなく前のページが
-     * 読み直される。そのページがフォームを送った結果なら、確認なしにもう一度送られる
+     * 読み直される。そのページがフォームを送った結果なら、確認なしにもう一度送られる。
+     * 表示中のページでは、ページの中の移動（pushState など）で URL が替わっていることがあるため、reload() を使う
      */
     fun reload(webView: WKWebView) {
         val request = startedRequest
-        if (request?.HTTPMethod == "GET") webView.loadRequest(request) else controller.onReloadBlocked()
+        when {
+            request?.HTTPMethod != "GET" -> controller.onReloadBlocked()
+            request === visibleRequest -> webView.reload()
+            else -> webView.loadRequest(request)
+        }
     }
 
     @ObjCSignatureOverride
@@ -239,7 +247,10 @@ private class PageNavigationDelegate(
     }
 
     @ObjCSignatureOverride
-    override fun webView(webView: WKWebView, didCommitNavigation: WKNavigation?) = controller.onPageVisible()
+    override fun webView(webView: WKWebView, didCommitNavigation: WKNavigation?) {
+        visibleRequest = startedRequest
+        controller.onPageVisible()
+    }
 
     @ObjCSignatureOverride
     override fun webView(webView: WKWebView, didFinishNavigation: WKNavigation?) = controller.onPageLoaded()
@@ -320,6 +331,8 @@ private class PageNavigationDelegate(
         if (error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled) return
         // 上の方針による中止のほか、表示できない形式のファイルでも届く
         if (error.domain == WEBKIT_ERROR_DOMAIN && error.code == WEBKIT_ERROR_INTERRUPTED) {
+            // 開けない移動先ではなく、残っているページを読み直せるようにする
+            visibleRequest?.let { startedRequest = it }
             controller.onNavigationBlocked()
             return
         }

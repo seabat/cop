@@ -313,6 +313,33 @@ class ManualWebPageCapturerTest {
     }
 
     @Test
+    fun 表示中のページの読み直しを止めたらページを残して理由を見せる() = runTest {
+        showPage()
+        capturer.reload()
+        capturer.onReloadBlocked()
+        assertFalse(state.isLoading)
+        assertEquals(BlockedAction.RELOAD, state.blockedAction)
+        assertTrue(state.isMoveBlocked)
+        assertTrue(state.canCapture)
+        assertTrue(state.canRefresh)
+    }
+
+    @Test
+    fun 再読み込みは読み直せるページがあるときだけ受け付ける() {
+        assertFalse(ManualCaptureState().canRefresh)
+        assertTrue(ManualCaptureState(isVisible = true).canRefresh)
+        assertFalse(ManualCaptureState(isVisible = true, isCapturing = true).canRefresh)
+        assertTrue(ManualCaptureState(loadFailure = PageLoadFailure.PAGE_LOST).canRefresh)
+        assertFalse(
+            ManualCaptureState(
+                isVisible = true,
+                loadFailure = PageLoadFailure.PAGE_REPLACED,
+                blockedAction = BlockedAction.NAVIGATION
+            ).canRefresh
+        )
+    }
+
+    @Test
     fun 送り直しになる移動を止めたら今のページを残し次のページで消える() = runTest {
         showPage()
         capturer.onLoadStarted()

@@ -59,9 +59,11 @@ data class ManualCaptureState(
     /** 読み込めなかったページを、読み直せるようにするか。開けない移動先は、読み直しても開けない */
     val canReload: Boolean get() = loadFailure != null && blockedAction != BlockedAction.NAVIGATION
 
-    /** 今のページを残したまま、移動を止めたことを見せるか */
-    val isMoveBlocked: Boolean
-        get() = !isPageHidden && (blockedAction == BlockedAction.RESEND || blockedAction == BlockedAction.NAVIGATION)
+    /** いつでも使える再読み込みの操作を、受け付けるか。最初のページが出るまでは、読み直すページがない */
+    val canRefresh: Boolean get() = !isCapturing && if (loadFailure == null) isVisible else canReload
+
+    /** 今のページを残したまま、移動や読み直しを止めたことを見せるか */
+    val isMoveBlocked: Boolean get() = !isPageHidden && blockedAction != null
 
     val canCapture: Boolean get() = isVisible && !isPageHidden && !isCapturing
 }
@@ -103,7 +105,7 @@ class ManualWebPageCapturer(
         if (!_state.value.isCapturing) requests.trySend(Request.GO_BACK)
     }
 
-    /** 読み込めなかったページをもう一度読み込む。撮影中は、撮るページが変わらないように何もしない */
+    /** 今のページか、読み込めなかったページをもう一度読み込む。撮影中は、撮るページが変わらないように何もしない */
     fun reload() {
         if (_state.value.isCapturing) return
         // 読み込みの始まりは、相手のサーバーが応えるまで知らされないことがあるため、先に読み込み中にする

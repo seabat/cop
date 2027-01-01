@@ -117,7 +117,8 @@ adb shell cmd connectivity set-chain3-enabled false                             
 - 許可を与えるには `adb shell pm grant dev.seabat.cop android.permission.POST_NOTIFICATIONS`
 - 日付の初期値は翌日のため、今日を選ぶには前の月へ戻ることがある
 - 時計盤は24時間表示で、時を選ぶと分に進む。分を盤のタップで選ぶと5分刻みになる
-- 撮影画面の下のボタンは `前のページ` と `撮影`。WebView の文字とリンクは `uiautomator dump` で読める。
+- 撮影画面のタイトルの下に `前のページ`（‹）と `読み直す`（再読み込み）のアイコン、下に `トリミング`（まだ何も起きない）と `撮影` がある。
+  WebView の文字とリンクは `uiautomator dump` で読める。
   撮って保存した画像は `adb shell run-as dev.seabat.cop ls files/images` で確かめる
 
 ### ページの撮影を確かめる

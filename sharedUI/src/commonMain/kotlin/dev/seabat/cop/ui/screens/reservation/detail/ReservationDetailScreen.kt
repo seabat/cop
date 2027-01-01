@@ -40,6 +40,7 @@ import cop.sharedui.generated.resources.event_24px
 import cop.sharedui.generated.resources.link_24px
 import cop.sharedui.generated.resources.report_add
 import cop.sharedui.generated.resources.report_sweets
+import cop.sharedui.generated.resources.reservation_board_title
 import cop.sharedui.generated.resources.reservation_capture_image
 import cop.sharedui.generated.resources.reservation_date_time
 import cop.sharedui.generated.resources.reservation_delete_message
@@ -60,6 +61,7 @@ import dev.seabat.cop.ui.components.EmptyState
 import dev.seabat.cop.ui.components.ExternalLinkRow
 import dev.seabat.cop.ui.components.LinkRow
 import dev.seabat.cop.ui.components.MessageDialog
+import dev.seabat.cop.ui.components.WelcomeBoard
 import dev.seabat.cop.ui.navigation.Screen
 import dev.seabat.cop.ui.theme.CopTheme
 import dev.seabat.cop.ui.util.dateTimeText
@@ -210,11 +212,15 @@ private fun ReservationDetail(
                 )
             }
             reservation.imagePath?.let { imagePath ->
-                CapturedPageImage(
-                    image = imagePath,
-                    contentDescription = stringResource(Res.string.reservation_capture_image),
+                WelcomeBoard(
+                    title = stringResource(Res.string.reservation_board_title),
                     modifier = Modifier.padding(16.dp)
-                )
+                ) {
+                    CapturedPageImage(
+                        image = imagePath,
+                        contentDescription = stringResource(Res.string.reservation_capture_image)
+                    )
+                }
             }
         }
         Button(
