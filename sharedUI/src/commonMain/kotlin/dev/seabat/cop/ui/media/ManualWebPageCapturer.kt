@@ -79,7 +79,15 @@ class ManualWebPageCapturer(
     private val screenState: StateFlow<Lifecycle.State>,
     private val onCaptured: (CapturedWebPage) -> Unit
 ) : WebPageController {
-    private enum class Request { CAPTURE, GO_BACK, RELOAD }
+    private sealed interface Request {
+        data class Capture(
+            val range: CaptureRange
+        ) : Request
+
+        data object GoBack : Request
+
+        data object Reload : Request
+    }
 
     private val requests = Channel<Request>(Channel.UNLIMITED)
 
@@ -92,17 +100,17 @@ class ManualWebPageCapturer(
     // 最後に読み込みが始まった後に、移動を止めたか。止めた後に届く今のページの表示や完了を、次のページのものと見分ける
     private var isNavigationBlockedInCurrentLoad = false
 
-    /** 見えている範囲を撮る。まだ表示されていないか、撮影中なら何もしない */
-    fun capture() {
+    /** 見えている部分のうち [range] を撮る。まだ表示されていないか、撮影中なら何もしない */
+    fun capture(range: CaptureRange) {
         if (!_state.value.canCapture) return
         // 前の失敗の表示はここでは消さない。消すとページの大きさが変わり、その途中を撮ってしまう
         _state.update { it.copy(isCapturing = true) }
-        requests.trySend(Request.CAPTURE)
+        requests.trySend(Request.Capture(range))
     }
 
     /** 1つ前のページに戻る。撮影中は、撮るページが変わらないように何もしない */
     fun goBack() {
-        if (!_state.value.isCapturing) requests.trySend(Request.GO_BACK)
+        if (!_state.value.isCapturing) requests.trySend(Request.GoBack)
     }
 
     /** 今のページか、読み込めなかったページをもう一度読み込む。撮影中は、撮るページが変わらないように何もしない */
@@ -110,7 +118,7 @@ class ManualWebPageCapturer(
         if (_state.value.isCapturing) return
         // 読み込みの始まりは、相手のサーバーが応えるまで知らされないことがあるため、先に読み込み中にする
         _state.update { it.copy(isLoading = true) }
-        requests.trySend(Request.RELOAD)
+        requests.trySend(Request.Reload)
     }
 
     // 失敗の表示は、次のページが表示されるまで消さない。先に消すと、エラーのページが見える
@@ -160,9 +168,9 @@ class ManualWebPageCapturer(
     override suspend fun run(page: WebPage) {
         for (request in requests) {
             when (request) {
-                Request.CAPTURE -> capture(page)
-                Request.GO_BACK -> page.goBack()
-                Request.RELOAD -> page.reload()
+                is Request.Capture -> capture(page, request.range)
+                Request.GoBack -> page.goBack()
+                Request.Reload -> page.reload()
             }
         }
     }
@@ -200,8 +208,8 @@ class ManualWebPageCapturer(
             )
         }
 
-    private suspend fun capture(page: WebPage) {
-        val capturedPage = withTimeoutOrNull(CAPTURE_TIMEOUT) { page.capture() }
+    private suspend fun capture(page: WebPage, range: CaptureRange) {
+        val capturedPage = withTimeoutOrNull(CAPTURE_TIMEOUT) { page.capture(range) }
         // 撮影中に戻る操作をしたときに、やめたはずの画像を渡さない。読み込みの失敗は、撮影の失敗より優先して見せる
         val isDiscarded = !screenState.value.isAtLeast(Lifecycle.State.RESUMED) || _state.value.isPageHidden
         when {

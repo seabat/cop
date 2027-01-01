@@ -21,6 +21,7 @@ class ManualWebPageCapturerTest {
     private val screenState = MutableStateFlow(Lifecycle.State.RESUMED)
     private val captured = mutableListOf<ByteArray>()
     private val capturedUrls = mutableListOf<String?>()
+    private val capturedRanges = mutableListOf<CaptureRange>()
     private var pageUrl: String? = null
     private var captureCount = 0
     private var goBackCount = 0
@@ -36,8 +37,9 @@ class ManualWebPageCapturerTest {
         backgroundScope.launch {
             capturer.run(
                 object : WebPage {
-                    override suspend fun capture(): CapturedWebPage? {
+                    override suspend fun capture(range: CaptureRange): CapturedWebPage? {
                         captureCount++
+                        capturedRanges += range
                         return capture.invoke()?.let { CapturedWebPage(it, pageUrl) }
                     }
 
@@ -71,7 +73,7 @@ class ManualWebPageCapturerTest {
         assertTrue(state.isLoading)
         assertFalse(state.canCapture)
         capturer.onLoadStarted()
-        capturer.capture()
+        capturer.capture(CaptureRange.Full)
         runCurrent()
         assertEquals(0, captureCount)
 
@@ -86,15 +88,25 @@ class ManualWebPageCapturerTest {
     fun 撮った画像を渡し撮り終えた後は撮らない() = runTest {
         start()
         showPage()
-        capturer.capture()
+        capturer.capture(CaptureRange.Full)
         runCurrent()
         assertContentEquals(byteArrayOf(1), captured.single())
         assertTrue(state.isCapturing)
         assertFalse(state.canCapture)
 
-        capturer.capture()
+        capturer.capture(CaptureRange.Full)
         runCurrent()
         assertEquals(1, captureCount)
+    }
+
+    @Test
+    fun 撮影を始めたときの範囲で撮る() = runTest {
+        start()
+        showPage()
+        val range = CaptureRange.Half.movedBy(0.25f)
+        capturer.capture(range)
+        runCurrent()
+        assertEquals(listOf(range), capturedRanges)
     }
 
     @Test
@@ -102,7 +114,7 @@ class ManualWebPageCapturerTest {
         pageUrl = "https://example.com/page"
         start()
         showPage()
-        capturer.capture()
+        capturer.capture(CaptureRange.Full)
         runCurrent()
         assertContentEquals(byteArrayOf(1), captured.single())
         assertEquals(listOf<String?>("https://example.com/page"), capturedUrls)
@@ -112,7 +124,7 @@ class ManualWebPageCapturerTest {
     fun ページのURLを取得できなくても画像は渡す() = runTest {
         start()
         showPage()
-        capturer.capture()
+        capturer.capture(CaptureRange.Full)
         runCurrent()
         assertContentEquals(byteArrayOf(1), captured.single())
         assertEquals(listOf<String?>(null), capturedUrls)
@@ -125,10 +137,10 @@ class ManualWebPageCapturerTest {
             byteArrayOf(1)
         }
         showPage()
-        capturer.capture()
-        capturer.capture()
+        capturer.capture(CaptureRange.Full)
+        capturer.capture(CaptureRange.Full)
         advance(500)
-        capturer.capture()
+        capturer.capture(CaptureRange.Full)
         advance(5_000)
         assertEquals(1, captureCount)
         assertEquals(1, captured.size)
@@ -145,7 +157,7 @@ class ManualWebPageCapturerTest {
         runCurrent()
         assertEquals(1, goBackCount)
 
-        capturer.capture()
+        capturer.capture(CaptureRange.Full)
         capturer.goBack()
         capturer.reload()
         assertFalse(state.isLoading)
@@ -158,13 +170,13 @@ class ManualWebPageCapturerTest {
     fun 撮影に失敗したら画面に残りもう一度撮れる() = runTest {
         start { if (captureCount == 1) null else byteArrayOf(captureCount.toByte()) }
         showPage()
-        capturer.capture()
+        capturer.capture(CaptureRange.Full)
         runCurrent()
         assertTrue(state.isCaptureFailed)
         assertTrue(state.canCapture)
         assertTrue(captured.isEmpty())
 
-        capturer.capture()
+        capturer.capture(CaptureRange.Full)
         runCurrent()
         assertContentEquals(byteArrayOf(2), captured.single())
     }
@@ -176,7 +188,7 @@ class ManualWebPageCapturerTest {
             byteArrayOf(1)
         }
         showPage()
-        capturer.capture()
+        capturer.capture(CaptureRange.Full)
         advance(4_999)
         assertTrue(state.isCapturing)
         assertFalse(state.isCaptureFailed)
@@ -193,7 +205,7 @@ class ManualWebPageCapturerTest {
             byteArrayOf(1)
         }
         showPage()
-        capturer.capture()
+        capturer.capture(CaptureRange.Full)
         advance(500)
         screenState.value = Lifecycle.State.STARTED
         advance(1_000)
@@ -209,7 +221,7 @@ class ManualWebPageCapturerTest {
             byteArrayOf(1)
         }
         showPage()
-        capturer.capture()
+        capturer.capture(CaptureRange.Full)
         advance(500)
         capturer.onLoadFailed()
         advance(1_000)
@@ -257,7 +269,7 @@ class ManualWebPageCapturerTest {
         assertFalse(state.isPageHidden)
         assertFalse(state.isLoading)
         assertTrue(state.canCapture)
-        capturer.capture()
+        capturer.capture(CaptureRange.Full)
         runCurrent()
         assertEquals(1, captured.size)
     }

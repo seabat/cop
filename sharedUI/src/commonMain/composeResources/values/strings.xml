@@ -188,6 +188,10 @@
     <string name="page_shot_title">ページを撮影</string>
     <string name="page_shot_take">撮影</string>
     <string name="page_shot_trim">トリミング</string>
+    <string name="page_shot_range_full">撮影範囲は、見えている範囲の全て</string>
+    <string name="page_shot_range_half">撮影範囲は、縦幅が半分</string>
+    <string name="page_shot_range_up">撮影範囲を上へ動かす</string>
+    <string name="page_shot_range_down">撮影範囲を下へ動かす</string>
     <string name="page_shot_previous">前のページ</string>
     <string name="page_shot_reload">読み直す</string>
     <string name="page_shot_error_load">ページを開けませんでした。URL と通信状態を確認してください</string>

@@ -97,7 +97,7 @@ class WebPageCapturer(
         if (current.isFailed) return { onFailed(WebPageCaptureError.LOAD_FAILED) }
         if (!current.isVisible) return { onFailed(WebPageCaptureError.TIMEOUT) }
         val capturedPage =
-            withTimeoutOrNull(CAPTURE_TIMEOUT) { page.capture() }
+            withTimeoutOrNull(CAPTURE_TIMEOUT) { page.capture(CaptureRange.Full) }
                 ?: return { onFailed(WebPageCaptureError.CAPTURE_FAILED) }
         return { onCaptured(capturedPage.imageBytes) }
     }

@@ -40,8 +40,8 @@ interface WebPageController {
 
 /** [WebPageView] が表示しているページ */
 interface WebPage {
-    /** 見えている範囲を画像にし、そのページの URL と組にして返す。画像にできなければ null を返す */
-    suspend fun capture(): CapturedWebPage?
+    /** 見えている部分のうち [range] を画像にし、そのページの URL と組にして返す。画像にできなければ null を返す */
+    suspend fun capture(range: CaptureRange): CapturedWebPage?
 
     /** 1つ前のページに戻る。最初のページなら何もしない */
     fun goBack()

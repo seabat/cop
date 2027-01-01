@@ -70,8 +70,8 @@ actual fun WebPageView(
         }
         controller.run(
             object : WebPage {
-                override suspend fun capture(): CapturedWebPage? =
-                    window?.let { webView?.capture(it, { visibleBounds.toAndroidRect() }, client::drawnUrl) }
+                override suspend fun capture(range: CaptureRange): CapturedWebPage? =
+                    window?.let { webView?.capture(it, { visibleBounds.cropTo(range).toAndroidRect() }, client::drawnUrl) }
 
                 override fun goBack() {
                     if (webView?.canGoBack() == true) webView.goBack()
@@ -99,6 +99,9 @@ actual fun WebPageView(
         }
     )
 }
+
+private fun IntRect.cropTo(range: CaptureRange): IntRect =
+    copy(top = top + range.topPx(height), bottom = top + range.bottomPx(height))
 
 /** WebView が無効・更新中の端末では作れないため、null を返す */
 private fun createWebViewOrNull(context: Context, isOperable: Boolean): WebView? =
@@ -133,12 +136,12 @@ private fun createWebView(context: Context, isOperable: Boolean): WebView =
  *
  * WebView を直接 Bitmap に描くと、固定表示のロゴなどが歪むページがあるため、画面に出ている内容を写す
  *
- * @param visibleBounds [window] の中で、WebView が見えている範囲を返す
+ * @param captureBounds [window] の中で、写す範囲を返す
  * @param drawnUrl 最後に描けるようになったページの URL を返す
  */
 private suspend fun WebView.capture(
     window: Window,
-    visibleBounds: () -> Rect,
+    captureBounds: () -> Rect,
     drawnUrl: () -> String?
 ): CapturedWebPage? {
     while (true) {
@@ -146,7 +149,7 @@ private suspend fun WebView.capture(
         // この URL のページは、次のフレームが送られた時点で画面に出ている
         val pageUrl = drawnUrl()
         awaitFrameCommitted()
-        val bitmap = window.copyPixels(visibleBounds()) ?: return null
+        val bitmap = window.copyPixels(captureBounds()) ?: return null
         try {
             // 写す間にページが替わると、どちらのページが写ったか分からないため、写し直す。
             // 描けるようになった知らせは画面より少し遅れることがあるため、1フレーム待ってから比べる

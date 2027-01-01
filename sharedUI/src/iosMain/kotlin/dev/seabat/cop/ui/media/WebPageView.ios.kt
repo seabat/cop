@@ -15,10 +15,12 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCSignatureOverride
 import kotlinx.cinterop.cValue
 import kotlinx.cinterop.readValue
+import kotlinx.cinterop.useContents
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGRectZero
 import platform.Foundation.HTTPMethod
 import platform.Foundation.NSError
@@ -83,7 +85,7 @@ actual fun WebPageView(
         if (pageUrl == null) controller.onLoadFailed() else webView.loadRequest(NSURLRequest(pageUrl))
         controller.run(
             object : WebPage {
-                override suspend fun capture(): CapturedWebPage? = webView.capture(isOperable)
+                override suspend fun capture(range: CaptureRange): CapturedWebPage? = webView.capture(range, isOperable)
 
                 override fun goBack() {
                     if (webView.canGoBack) webView.goBack()
@@ -104,7 +106,8 @@ actual fun WebPageView(
         },
         properties =
             UIKitInteropProperties(
-                // ページの上に Compose の操作はないため、どちらの操作かを見分けるのを待たずに、ページへ渡す
+                // ページの上に重ねる Compose の操作（撮影範囲の移動）は、ページと場所が分かれているため、
+                // どちらの操作かを見分けるのを待たずに、ページへ渡す
                 interactionMode = if (isOperable) UIKitInteropInteractionMode.NonCooperative else null,
                 isNativeAccessibilityEnabled = isOperable
             )
@@ -171,9 +174,17 @@ private fun createFilePickerBlocker(): WKUserScript =
  *
  * @param isOperable ユーザーが見ているページを撮るか。false なら、ページの最新の内容が描かれるのを待って撮る
  */
-private suspend fun WKWebView.capture(isOperable: Boolean): CapturedWebPage? {
+@OptIn(ExperimentalForeignApi::class)
+private suspend fun WKWebView.capture(range: CaptureRange, isOperable: Boolean): CapturedWebPage? {
     // 別のページへ移る途中に描かれるのを待つと、移動先が表示されるまで終わらず、見ていた画面ではなく移動先が写る
-    val configuration = WKSnapshotConfiguration().apply { afterScreenUpdates = !isOperable }
+    val configuration =
+        WKSnapshotConfiguration().apply {
+            afterScreenUpdates = !isOperable
+            rect =
+                bounds.useContents {
+                    CGRectMake(0.0, size.height * range.top, size.width, size.height * range.height)
+                }
+        }
     val pageUrl = visiblePageUrl()
     val image =
         suspendCancellableCoroutine<UIImage?> { continuation ->
