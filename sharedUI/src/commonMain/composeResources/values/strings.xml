@@ -128,6 +128,8 @@
     <string name="reservation_add_title">予約の登録</string>
     <string name="reservation_edit_title">予約の編集</string>
     <string name="reservation_date_time">予約の日時</string>
+    <string name="reservation_shop_new_hint">未登録の店名です</string>
+    <string name="reservation_sweets_new_hint">未登録のスイーツ名です</string>
     <string name="reservation_url">予約の URL</string>
     <string name="reservation_open_url">予約のページを開く</string>
     <string name="reservation_delete_title">予約を削除しますか？</string>
