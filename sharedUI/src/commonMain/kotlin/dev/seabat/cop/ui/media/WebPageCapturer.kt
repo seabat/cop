@@ -96,10 +96,10 @@ class WebPageCapturer(
         val current = state.value
         if (current.isFailed) return { onFailed(WebPageCaptureError.LOAD_FAILED) }
         if (!current.isVisible) return { onFailed(WebPageCaptureError.TIMEOUT) }
-        val imageBytes =
+        val capturedPage =
             withTimeoutOrNull(CAPTURE_TIMEOUT) { page.capture() }
                 ?: return { onFailed(WebPageCaptureError.CAPTURE_FAILED) }
-        return { onCaptured(imageBytes) }
+        return { onCaptured(capturedPage.imageBytes) }
     }
 
     /** 失敗するか、読み込みの完了から [SETTLE_TIME] たつまで待つ */

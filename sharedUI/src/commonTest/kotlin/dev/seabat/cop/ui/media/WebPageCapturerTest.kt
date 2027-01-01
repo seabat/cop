@@ -31,9 +31,9 @@ class WebPageCapturerTest {
             launch {
                 capturer.run(
                     object : WebPage {
-                        override suspend fun capture(): ByteArray? {
+                        override suspend fun capture(): CapturedWebPage? {
                             captureCount++
-                            return capture.invoke()
+                            return capture.invoke()?.let { CapturedWebPage(it, url = null) }
                         }
 
                         override fun goBack() = Unit

@@ -23,7 +23,7 @@ class ManualWebPageCapturerTest {
     private var captureCount = 0
     private var goBackCount = 0
     private var reloadCount = 0
-    private val capturer = ManualWebPageCapturer(screenState) { captured += it }
+    private val capturer = ManualWebPageCapturer(screenState) { captured += it.imageBytes }
     private val state get() = capturer.state.value
 
     /** 撮るたびに、何回目かを中身にした画像を返す */
@@ -31,9 +31,9 @@ class ManualWebPageCapturerTest {
         backgroundScope.launch {
             capturer.run(
                 object : WebPage {
-                    override suspend fun capture(): ByteArray? {
+                    override suspend fun capture(): CapturedWebPage? {
                         captureCount++
-                        return capture.invoke()
+                        return capture.invoke()?.let { CapturedWebPage(it, url = null) }
                     }
 
                     override fun goBack() {

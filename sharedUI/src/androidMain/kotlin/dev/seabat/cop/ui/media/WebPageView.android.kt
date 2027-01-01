@@ -61,16 +61,17 @@ actual fun WebPageView(
     var visibleBounds by remember { mutableStateOf(IntRect.Zero) }
 
     LaunchedEffect(url, controller) {
+        val client = PageClient(url, controller, isOperable)
         if (webView == null) {
             controller.onLoadFailed()
         } else {
-            webView.webViewClient = PageClient(url, controller, isOperable)
+            webView.webViewClient = client
             webView.loadUrl(url)
         }
         controller.run(
             object : WebPage {
-                override suspend fun capture(): ByteArray? =
-                    window?.let { webView?.capture(it) { visibleBounds.toAndroidRect() } }
+                override suspend fun capture(): CapturedWebPage? =
+                    window?.let { webView?.capture(it, { visibleBounds.toAndroidRect() }, client::drawnUrl) }
 
                 override fun goBack() {
                     if (webView?.canGoBack() == true) webView.goBack()
@@ -128,27 +129,42 @@ private fun createWebView(context: Context, isOperable: Boolean): WebView =
     }
 
 /**
- * 見えている範囲を PNG にする
+ * 見えている範囲を PNG にし、ページの URL と組にする
  *
  * WebView を直接 Bitmap に描くと、固定表示のロゴなどが歪むページがあるため、画面に出ている内容を写す
  *
  * @param visibleBounds [window] の中で、WebView が見えている範囲を返す
+ * @param drawnUrl 最後に描けるようになったページの URL を返す
  */
-private suspend fun WebView.capture(window: Window, visibleBounds: () -> Rect): ByteArray? {
-    awaitPageDrawn()
-    awaitFrameCommitted()
-    val bitmap = window.copyPixels(visibleBounds()) ?: return null
-    return try {
-        withContext(Dispatchers.Default) {
-            ByteArrayOutputStream().use { stream ->
-                bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, stream)
-                stream.toByteArray()
-            }
+private suspend fun WebView.capture(
+    window: Window,
+    visibleBounds: () -> Rect,
+    drawnUrl: () -> String?
+): CapturedWebPage? {
+    while (true) {
+        awaitPageDrawn()
+        // この URL のページは、次のフレームが送られた時点で画面に出ている
+        val pageUrl = drawnUrl()
+        awaitFrameCommitted()
+        val bitmap = window.copyPixels(visibleBounds()) ?: return null
+        try {
+            // 写す間にページが替わると、どちらのページが写ったか分からないため、写し直す。
+            // 描けるようになった知らせは画面より少し遅れることがあるため、1フレーム待ってから比べる
+            awaitFrameCommitted()
+            if (drawnUrl() == pageUrl) return CapturedWebPage(bitmap.toPng(), pageUrl)
+        } finally {
+            bitmap.recycle()
         }
-    } finally {
-        bitmap.recycle()
     }
 }
+
+private suspend fun Bitmap.toPng(): ByteArray =
+    withContext(Dispatchers.Default) {
+        ByteArrayOutputStream().use { stream ->
+            compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, stream)
+            stream.toByteArray()
+        }
+    }
 
 /** 今のページの内容を、次のフレームで描けるようになるまで待つ */
 private suspend fun WebView.awaitPageDrawn() =
@@ -211,7 +227,27 @@ private class PageClient(
 ) : WebViewClient() {
     private var pageHost: String? = hostOf(url)
 
+    /**
+     * 最後に描けるようになったページの URL
+     *
+     * [WebView.getUrl] は、画面に前のページが残っているうちに移動先へ替わる（Pixel 7a で約0.1秒）ため、画像と組にできない
+     */
+    var drawnUrl: String? = null
+        private set
+
     override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) = controller.onLoadStarted()
+
+    // onPageCommitVisible は、ページの中の移動（pushState など）では呼ばれないため、URL が替わるたびに描けるのを待つ
+    override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+        view.postVisualStateCallback(
+            0,
+            object : WebView.VisualStateCallback() {
+                override fun onComplete(requestId: Long) {
+                    drawnUrl = url
+                }
+            }
+        )
+    }
 
     override fun onPageCommitVisible(view: WebView, url: String?) = controller.onPageVisible()
 

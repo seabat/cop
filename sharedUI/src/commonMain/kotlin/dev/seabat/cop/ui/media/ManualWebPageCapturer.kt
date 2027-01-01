@@ -75,7 +75,7 @@ data class ManualCaptureState(
  */
 class ManualWebPageCapturer(
     private val screenState: StateFlow<Lifecycle.State>,
-    private val onCaptured: (ByteArray) -> Unit
+    private val onCaptured: (CapturedWebPage) -> Unit
 ) : WebPageController {
     private enum class Request { CAPTURE, GO_BACK, RELOAD }
 
@@ -199,13 +199,13 @@ class ManualWebPageCapturer(
         }
 
     private suspend fun capture(page: WebPage) {
-        val imageBytes = withTimeoutOrNull(CAPTURE_TIMEOUT) { page.capture() }
+        val capturedPage = withTimeoutOrNull(CAPTURE_TIMEOUT) { page.capture() }
         // 撮影中に戻る操作をしたときに、やめたはずの画像を渡さない。読み込みの失敗は、撮影の失敗より優先して見せる
         val isDiscarded = !screenState.value.isAtLeast(Lifecycle.State.RESUMED) || _state.value.isPageHidden
         when {
             isDiscarded -> _state.update { it.copy(isCapturing = false) }
-            imageBytes == null -> _state.update { it.copy(isCapturing = false, isCaptureFailed = true) }
-            else -> onCaptured(imageBytes)
+            capturedPage == null -> _state.update { it.copy(isCapturing = false, isCaptureFailed = true) }
+            else -> onCaptured(capturedPage)
         }
     }
 
