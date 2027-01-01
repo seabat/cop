@@ -18,6 +18,7 @@ import kotlinx.cinterop.readValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import platform.CoreGraphics.CGRectZero
 import platform.Foundation.HTTPMethod
 import platform.Foundation.NSError
@@ -42,6 +43,7 @@ import platform.WebKit.WKNavigationTypeBackForward
 import platform.WebKit.WKNavigationTypeFormResubmitted
 import platform.WebKit.WKNavigationTypeLinkActivated
 import platform.WebKit.WKOpenPanelParameters
+import platform.WebKit.WKSnapshotConfiguration
 import platform.WebKit.WKUIDelegateProtocol
 import platform.WebKit.WKUserScript
 import platform.WebKit.WKUserScriptInjectionTime
@@ -50,8 +52,12 @@ import platform.WebKit.WKWebViewConfiguration
 import platform.WebKit.WKWindowFeatures
 import platform.darwin.NSObject
 import kotlin.coroutines.resume
+import kotlin.time.Duration.Companion.seconds
 
 private const val HTTP_ERROR_MIN = 400L
+
+// 撮影全体の上限（ManualWebPageCapturer.CAPTURE_TIMEOUT）より短くし、画像を撮る時間を残す
+private val PAGE_URL_TIMEOUT = 1.seconds
 
 // WebKit が、読み込みの方針による中止を知らせるエラー（WebKitErrorFrameLoadInterruptedByPolicyChange）
 private const val WEBKIT_ERROR_DOMAIN = "WebKitErrorDomain"
@@ -77,7 +83,7 @@ actual fun WebPageView(
         if (pageUrl == null) controller.onLoadFailed() else webView.loadRequest(NSURLRequest(pageUrl))
         controller.run(
             object : WebPage {
-                override suspend fun capture(): ByteArray? = webView.capture()
+                override suspend fun capture(): CapturedWebPage? = webView.capture(isOperable)
 
                 override fun goBack() {
                     if (webView.canGoBack) webView.goBack()
@@ -160,16 +166,46 @@ private fun createFilePickerBlocker(): WKUserScript =
         forMainFrameOnly = false
     )
 
-/** 見えている範囲を PNG にする */
-private suspend fun WKWebView.capture(): ByteArray? {
+/**
+ * 見えている範囲を PNG にし、ページの URL と組にする
+ *
+ * @param isOperable ユーザーが見ているページを撮るか。false なら、ページの最新の内容が描かれるのを待って撮る
+ */
+private suspend fun WKWebView.capture(isOperable: Boolean): CapturedWebPage? {
+    // 別のページへ移る途中に描かれるのを待つと、移動先が表示されるまで終わらず、見ていた画面ではなく移動先が写る
+    val configuration = WKSnapshotConfiguration().apply { afterScreenUpdates = !isOperable }
+    val pageUrl = visiblePageUrl()
     val image =
         suspendCancellableCoroutine<UIImage?> { continuation ->
-            takeSnapshotWithConfiguration(null) { image, error ->
+            takeSnapshotWithConfiguration(configuration) { image, error ->
                 if (error != null) logd(message = "ページを撮影できませんでした: ${error.localizedDescription}")
                 continuation.resume(image)
             }
         } ?: return null
-    return withContext(Dispatchers.Default) { UIImagePNGRepresentation(image)?.toByteArray() }
+    val imageBytes =
+        withContext(Dispatchers.Default) { UIImagePNGRepresentation(image)?.toByteArray() } ?: return null
+    return CapturedWebPage(imageBytes, pageUrl)
+}
+
+/**
+ * 表示中のページの URL を、ページ自身から取る。取得できなければ null を返す
+ *
+ * 次のページが表示される前でも、URL プロパティは移動先を、backForwardList の currentItem は「前のページ」での戻り先を
+ * 返すことがあり、写っているページと食い違う
+ */
+private suspend fun WKWebView.visiblePageUrl(): String? {
+    // ページのスクリプトが動き続けていると、結果が届かない。URL のために撮影まで失敗しないように、待つのをやめる
+    val href =
+        withTimeoutOrNull(PAGE_URL_TIMEOUT) {
+            suspendCancellableCoroutine<String?> { continuation ->
+                evaluateJavaScript("location.href") { result, error ->
+                    if (error != null) logd(message = "ページの URL を取得できませんでした: ${error.localizedDescription}")
+                    continuation.resume(result as? String)
+                }
+            }
+        }
+    // about:blank などは、予約の URL として開けない
+    return href?.takeIf { it.startsWith("https://") }
 }
 
 @OptIn(BetaInteropApi::class)

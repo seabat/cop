@@ -34,6 +34,8 @@
     <string name="cancel">キャンセル</string>
     <string name="close">閉じる</string>
     <string name="delete">削除</string>
+    <!-- キーボードを閉じる -->
+    <string name="done">完了</string>
     <string name="edit">編集</string>
     <string name="save">保存</string>
     <string name="ok">OK</string>
@@ -126,11 +128,13 @@
     <string name="reservation_add_title">予約の登録</string>
     <string name="reservation_edit_title">予約の編集</string>
     <string name="reservation_date_time">予約の日時</string>
+    <string name="reservation_url">予約の URL</string>
+    <string name="reservation_open_url">予約のページを開く</string>
     <string name="reservation_delete_title">予約を削除しますか？</string>
     <string name="reservation_delete_message">この操作は取り消せません。</string>
 
     <string name="reservation_capture">予約画面をスクショする</string>
-    <string name="reservation_capture_no_url">スイーツの URL を入れると使えます</string>
+    <string name="reservation_capture_no_url">予約の URL を入れると使えます</string>
     <string name="reservation_capture_not_https">https:// で始まる URL を入れると使えます</string>
     <string name="reservation_capture_image">予約画面のスクショ</string>
 

@@ -37,8 +37,8 @@ import cop.sharedui.generated.resources.reservation_capture_no_url
 import cop.sharedui.generated.resources.reservation_capture_not_https
 import cop.sharedui.generated.resources.reservation_date_time
 import cop.sharedui.generated.resources.reservation_edit_title
+import cop.sharedui.generated.resources.reservation_url
 import cop.sharedui.generated.resources.shop_phone
-import cop.sharedui.generated.resources.sweets_url
 import dev.seabat.cop.domain.model.RunStatus
 import dev.seabat.cop.ui.components.AppBar
 import dev.seabat.cop.ui.components.AppProgress
@@ -64,7 +64,7 @@ import org.koin.core.parameter.parametersOf
  * 予約の登録・編集画面
  *
  * @param reservationId 編集する予約。新しく登録するときは [Screen.ReservationEdit.NEW_RESERVATION_ID]
- * @param goToPageCapture 渡した URL のページを撮る画面を開く。撮った画像は [PageCaptureResult] で受け取る
+ * @param goToPageCapture 渡した URL のページを撮る画面を開く。撮った画像とページの URL は [PageCaptureResult] で受け取る
  */
 @NavDestination(route = Screen.ReservationEdit::class)
 @NavEdge(to = Screen.PageCapture::class, label = "予約画面の撮影へ")
@@ -84,14 +84,6 @@ fun ReservationEditScreen(
 
     LaunchedEffect(saveStatus) {
         if (saveStatus is RunStatus.Success) onCompleted()
-    }
-
-    val capturedImage by PageCaptureResult.image.collectAsStateWithLifecycle()
-    LaunchedEffect(capturedImage) {
-        capturedImage?.let {
-            viewModel.importImage(it)
-            PageCaptureResult.clear()
-        }
     }
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -126,6 +118,17 @@ private fun ReservationEditForm(
     // 通知の許可を求めてから保存する。断られても保存はする
     val saveWithPermission = rememberNotificationPermissionRequest(onFinished = viewModel::save)
 
+    val capturedPage by PageCaptureResult.page.collectAsStateWithLifecycle()
+    LaunchedEffect(capturedPage) {
+        capturedPage?.let { page ->
+            viewModel.importImage(page.imageBytes)
+            viewModel.updateForm { it.withCapturedUrl(page.url) }
+            // 入力欄は自分で文字を持つため、入れ直す
+            page.url?.takeIf { it.isNotBlank() }?.let(urlState::replace)
+            PageCaptureResult.clear()
+        }
+    }
+
     EditFormLayout(
         canSave = form.canSave && !isImporting && !isSaving,
         saveError = (saveStatus as? RunStatus.Error)?.message,
@@ -159,7 +162,7 @@ private fun ReservationEditForm(
         FormTextField(
             state = urlState,
             onValueChange = { text -> viewModel.updateForm { it.copy(url = text) } },
-            label = stringResource(Res.string.sweets_url),
+            label = stringResource(Res.string.reservation_url),
             keyboardType = KeyboardType.Uri
         )
         ReservationPageInput(

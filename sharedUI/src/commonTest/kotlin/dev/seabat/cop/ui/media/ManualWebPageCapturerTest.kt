@@ -20,10 +20,15 @@ import kotlin.test.assertTrue
 class ManualWebPageCapturerTest {
     private val screenState = MutableStateFlow(Lifecycle.State.RESUMED)
     private val captured = mutableListOf<ByteArray>()
+    private val capturedUrls = mutableListOf<String?>()
+    private var pageUrl: String? = null
     private var captureCount = 0
     private var goBackCount = 0
     private var reloadCount = 0
-    private val capturer = ManualWebPageCapturer(screenState) { captured += it }
+    private val capturer = ManualWebPageCapturer(screenState) {
+            captured += it.imageBytes
+            capturedUrls += it.url
+        }
     private val state get() = capturer.state.value
 
     /** 撮るたびに、何回目かを中身にした画像を返す */
@@ -31,9 +36,9 @@ class ManualWebPageCapturerTest {
         backgroundScope.launch {
             capturer.run(
                 object : WebPage {
-                    override suspend fun capture(): ByteArray? {
+                    override suspend fun capture(): CapturedWebPage? {
                         captureCount++
-                        return capture.invoke()
+                        return capture.invoke()?.let { CapturedWebPage(it, pageUrl) }
                     }
 
                     override fun goBack() {
@@ -90,6 +95,27 @@ class ManualWebPageCapturerTest {
         capturer.capture()
         runCurrent()
         assertEquals(1, captureCount)
+    }
+
+    @Test
+    fun 撮った画像とページのURLを組にして渡す() = runTest {
+        pageUrl = "https://example.com/page"
+        start()
+        showPage()
+        capturer.capture()
+        runCurrent()
+        assertContentEquals(byteArrayOf(1), captured.single())
+        assertEquals(listOf<String?>("https://example.com/page"), capturedUrls)
+    }
+
+    @Test
+    fun ページのURLを取得できなくても画像は渡す() = runTest {
+        start()
+        showPage()
+        capturer.capture()
+        runCurrent()
+        assertContentEquals(byteArrayOf(1), captured.single())
+        assertEquals(listOf<String?>(null), capturedUrls)
     }
 
     @Test

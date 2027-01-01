@@ -211,8 +211,8 @@ fun MainNavigation(modifier: Modifier = Modifier) {
                 PageCaptureScreen(
                     url = entry.toRoute<Screen.PageCapture>().url,
                     onBackClick = dropUnlessResumed { navController.popBackStack() },
-                    onCaptured = { imageBytes ->
-                        PageCaptureResult.set(imageBytes)
+                    onCaptured = { page ->
+                        PageCaptureResult.set(page)
                         navController.popBackStack<Screen.PageCapture>(inclusive = true)
                     }
                 )

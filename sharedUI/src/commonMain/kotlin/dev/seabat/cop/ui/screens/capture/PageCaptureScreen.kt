@@ -47,6 +47,7 @@ import cop.sharedui.generated.resources.page_shot_title
 import dev.seabat.cop.ui.components.AppBar
 import dev.seabat.cop.ui.components.EmptyState
 import dev.seabat.cop.ui.media.BlockedAction
+import dev.seabat.cop.ui.media.CapturedWebPage
 import dev.seabat.cop.ui.media.ManualCaptureState
 import dev.seabat.cop.ui.media.ManualWebPageCapturer
 import dev.seabat.cop.ui.media.PageLoadFailure
@@ -58,7 +59,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Web ページを操作し、見えている範囲を画像にする画面
  *
- * どの記録の画像かは知らず、撮った画像を [onCaptured] で返すだけにする
+ * どの記録の画像かは知らず、撮った画像とそのページの URL を [onCaptured] で返すだけにする
  *
  * @param url 最初に開くページ。`https://` で始まる URL
  */
@@ -67,7 +68,7 @@ import org.jetbrains.compose.resources.stringResource
 fun PageCaptureScreen(
     url: String,
     onBackClick: () -> Unit,
-    onCaptured: (ByteArray) -> Unit,
+    onCaptured: (CapturedWebPage) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val currentOnCaptured by rememberUpdatedState(onCaptured)

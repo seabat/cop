@@ -45,9 +45,9 @@ import cop.sharedui.generated.resources.reservation_date_time
 import cop.sharedui.generated.resources.reservation_delete_message
 import cop.sharedui.generated.resources.reservation_delete_title
 import cop.sharedui.generated.resources.reservation_detail_title
+import cop.sharedui.generated.resources.reservation_open_url
 import cop.sharedui.generated.resources.shop_call
 import cop.sharedui.generated.resources.store_24px
-import cop.sharedui.generated.resources.sweets_open_url
 import cop.sharedui.generated.resources.sweets_shop
 import dev.seabat.cop.domain.model.Reservation
 import dev.seabat.cop.domain.model.RunStatus
@@ -188,7 +188,7 @@ private fun ReservationDetail(
             if (reservation.url.isNotEmpty()) {
                 ExternalLinkRow(
                     icon = Res.drawable.link_24px,
-                    label = stringResource(Res.string.sweets_open_url),
+                    label = stringResource(Res.string.reservation_open_url),
                     value = reservation.url,
                     uri = toOpenableUrl(reservation.url)
                 )
