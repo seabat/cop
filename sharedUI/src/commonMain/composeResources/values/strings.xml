@@ -34,6 +34,8 @@
     <string name="cancel">キャンセル</string>
     <string name="close">閉じる</string>
     <string name="delete">削除</string>
+    <!-- キーボードを閉じる -->
+    <string name="done">完了</string>
     <string name="edit">編集</string>
     <string name="save">保存</string>
     <string name="ok">OK</string>
