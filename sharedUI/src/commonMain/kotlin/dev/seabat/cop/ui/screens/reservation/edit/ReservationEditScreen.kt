@@ -37,8 +37,8 @@ import cop.sharedui.generated.resources.reservation_capture_no_url
 import cop.sharedui.generated.resources.reservation_capture_not_https
 import cop.sharedui.generated.resources.reservation_date_time
 import cop.sharedui.generated.resources.reservation_edit_title
+import cop.sharedui.generated.resources.reservation_url
 import cop.sharedui.generated.resources.shop_phone
-import cop.sharedui.generated.resources.sweets_url
 import dev.seabat.cop.domain.model.RunStatus
 import dev.seabat.cop.ui.components.AppBar
 import dev.seabat.cop.ui.components.AppProgress
@@ -159,7 +159,7 @@ private fun ReservationEditForm(
         FormTextField(
             state = urlState,
             onValueChange = { text -> viewModel.updateForm { it.copy(url = text) } },
-            label = stringResource(Res.string.sweets_url),
+            label = stringResource(Res.string.reservation_url),
             keyboardType = KeyboardType.Uri
         )
         ReservationPageInput(
