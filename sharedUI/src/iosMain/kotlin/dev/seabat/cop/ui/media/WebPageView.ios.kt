@@ -85,7 +85,8 @@ actual fun WebPageView(
         if (pageUrl == null) controller.onLoadFailed() else webView.loadRequest(NSURLRequest(pageUrl))
         controller.run(
             object : WebPage {
-                override suspend fun capture(range: CaptureRange): CapturedWebPage? = webView.capture(range, isOperable)
+                override suspend fun capture(range: CaptureRange, onShot: () -> Unit): CapturedWebPage? =
+                    webView.capture(range, isOperable, onShot)
 
                 override fun goBack() {
                     if (webView.canGoBack) webView.goBack()
@@ -173,9 +174,10 @@ private fun createFilePickerBlocker(): WKUserScript =
  * 見えている範囲を PNG にし、ページの URL と組にする
  *
  * @param isOperable ユーザーが見ているページを撮るか。false なら、ページの最新の内容が描かれるのを待って撮る
+ * @param onShot 写し終えて、PNG にする前に呼ぶ
  */
 @OptIn(ExperimentalForeignApi::class)
-private suspend fun WKWebView.capture(range: CaptureRange, isOperable: Boolean): CapturedWebPage? {
+private suspend fun WKWebView.capture(range: CaptureRange, isOperable: Boolean, onShot: () -> Unit): CapturedWebPage? {
     // 別のページへ移る途中に描かれるのを待つと、移動先が表示されるまで終わらず、見ていた画面ではなく移動先が写る
     val configuration =
         WKSnapshotConfiguration().apply {
@@ -193,6 +195,7 @@ private suspend fun WKWebView.capture(range: CaptureRange, isOperable: Boolean):
                 continuation.resume(image)
             }
         } ?: return null
+    onShot()
     val imageBytes =
         withContext(Dispatchers.Default) { UIImagePNGRepresentation(image)?.toByteArray() } ?: return null
     return CapturedWebPage(imageBytes, pageUrl)

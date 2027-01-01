@@ -24,9 +24,15 @@ class ManualWebPageCapturerTest {
     private val capturedRanges = mutableListOf<CaptureRange>()
     private var pageUrl: String? = null
     private var captureCount = 0
+    private var shutterCount = 0
+    private var shutterMillis = 0L
+    private var convertMillis = 0L
     private var goBackCount = 0
     private var reloadCount = 0
-    private val capturer = ManualWebPageCapturer(screenState) {
+    private val capturer = ManualWebPageCapturer(screenState, playShutter = {
+            shutterCount++
+            delay(shutterMillis)
+        }) {
             captured += it.imageBytes
             capturedUrls += it.url
         }
@@ -37,10 +43,13 @@ class ManualWebPageCapturerTest {
         backgroundScope.launch {
             capturer.run(
                 object : WebPage {
-                    override suspend fun capture(range: CaptureRange): CapturedWebPage? {
+                    override suspend fun capture(range: CaptureRange, onShot: () -> Unit): CapturedWebPage? {
                         captureCount++
                         capturedRanges += range
-                        return capture.invoke()?.let { CapturedWebPage(it, pageUrl) }
+                        val imageBytes = capture.invoke() ?: return null
+                        onShot()
+                        delay(convertMillis)
+                        return CapturedWebPage(imageBytes, pageUrl)
                     }
 
                     override fun goBack() {
@@ -173,6 +182,7 @@ class ManualWebPageCapturerTest {
         capturer.capture(CaptureRange.Full)
         runCurrent()
         assertTrue(state.isCaptureFailed)
+        assertEquals(0, shutterCount)
         assertTrue(state.canCapture)
         assertTrue(captured.isEmpty())
 
@@ -209,6 +219,55 @@ class ManualWebPageCapturerTest {
         advance(500)
         screenState.value = Lifecycle.State.STARTED
         advance(1_000)
+        assertTrue(captured.isEmpty())
+        assertFalse(state.isCapturing)
+        assertFalse(state.isCaptureFailed)
+    }
+
+    @Test
+    fun シャッターの演出は写し終えてから始め終わるまで画像を渡さない() = runTest {
+        shutterMillis = 300
+        start {
+            delay(1_000)
+            byteArrayOf(1)
+        }
+        showPage()
+        capturer.capture(CaptureRange.Full)
+        advance(999)
+        assertEquals(0, shutterCount)
+        advance(1)
+        assertEquals(1, shutterCount)
+        advance(299)
+        assertTrue(captured.isEmpty())
+        assertTrue(state.isCapturing)
+        advance(1)
+        assertContentEquals(byteArrayOf(1), captured.single())
+    }
+
+    @Test
+    fun シャッターの演出は画像の変換を待たずに始める() = runTest {
+        shutterMillis = 300
+        convertMillis = 500
+        start()
+        showPage()
+        capturer.capture(CaptureRange.Full)
+        runCurrent()
+        assertEquals(1, shutterCount)
+        advance(499)
+        assertTrue(captured.isEmpty())
+        advance(1)
+        assertContentEquals(byteArrayOf(1), captured.single())
+    }
+
+    @Test
+    fun シャッターの演出の間に画面がRESUMEDでなくなれば結果を捨てる() = runTest {
+        shutterMillis = 300
+        start()
+        showPage()
+        capturer.capture(CaptureRange.Full)
+        advance(100)
+        screenState.value = Lifecycle.State.STARTED
+        advance(200)
         assertTrue(captured.isEmpty())
         assertFalse(state.isCapturing)
         assertFalse(state.isCaptureFailed)

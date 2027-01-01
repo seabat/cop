@@ -70,8 +70,10 @@ actual fun WebPageView(
         }
         controller.run(
             object : WebPage {
-                override suspend fun capture(range: CaptureRange): CapturedWebPage? =
-                    window?.let { webView?.capture(it, { visibleBounds.cropTo(range).toAndroidRect() }, client::drawnUrl) }
+                override suspend fun capture(range: CaptureRange, onShot: () -> Unit): CapturedWebPage? =
+                    window?.let {
+                        webView?.capture(it, { visibleBounds.cropTo(range).toAndroidRect() }, client::drawnUrl, onShot)
+                    }
 
                 override fun goBack() {
                     if (webView?.canGoBack() == true) webView.goBack()
@@ -138,11 +140,13 @@ private fun createWebView(context: Context, isOperable: Boolean): WebView =
  *
  * @param captureBounds [window] の中で、写す範囲を返す
  * @param drawnUrl 最後に描けるようになったページの URL を返す
+ * @param onShot 写し直す必要がないと分かり、PNG にする前に呼ぶ
  */
 private suspend fun WebView.capture(
     window: Window,
     captureBounds: () -> Rect,
-    drawnUrl: () -> String?
+    drawnUrl: () -> String?,
+    onShot: () -> Unit
 ): CapturedWebPage? {
     while (true) {
         awaitPageDrawn()
@@ -154,7 +158,10 @@ private suspend fun WebView.capture(
             // 写す間にページが替わると、どちらのページが写ったか分からないため、写し直す。
             // 描けるようになった知らせは画面より少し遅れることがあるため、1フレーム待ってから比べる
             awaitFrameCommitted()
-            if (drawnUrl() == pageUrl) return CapturedWebPage(bitmap.toPng(), pageUrl)
+            if (drawnUrl() == pageUrl) {
+                onShot()
+                return CapturedWebPage(bitmap.toPng(), pageUrl)
+            }
         } finally {
             bitmap.recycle()
         }

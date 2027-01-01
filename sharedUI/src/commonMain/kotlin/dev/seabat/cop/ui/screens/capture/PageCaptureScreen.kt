@@ -63,6 +63,8 @@ import cop.sharedui.generated.resources.refresh_24px
 import dev.seabat.cop.ui.components.AppBar
 import dev.seabat.cop.ui.components.CaptureRangeOverlay
 import dev.seabat.cop.ui.components.EmptyState
+import dev.seabat.cop.ui.components.ShutterOverlay
+import dev.seabat.cop.ui.components.ShutterState
 import dev.seabat.cop.ui.media.BlockedAction
 import dev.seabat.cop.ui.media.CaptureRange
 import dev.seabat.cop.ui.media.CapturedWebPage
@@ -96,9 +98,10 @@ fun PageCaptureScreen(
     val currentOnCaptured by rememberUpdatedState(onCaptured)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var loadCount by remember { mutableIntStateOf(0) }
+    val shutter = remember { ShutterState() }
     val capturer =
         remember(url, lifecycle, loadCount) {
-            ManualWebPageCapturer(lifecycle.currentStateFlow) { currentOnCaptured(it) }
+            ManualWebPageCapturer(lifecycle.currentStateFlow, shutter::play) { currentOnCaptured(it) }
         }
     val state by capturer.state.collectAsStateWithLifecycle()
     var range by remember { mutableStateOf(CaptureRange.Full) }
@@ -106,6 +109,7 @@ fun PageCaptureScreen(
     PageCaptureContent(
         state = state,
         range = range,
+        shutter = shutter,
         onBackClick = onBackClick,
         onReloadClick = {
             // ページの表示が使えないときだけ、WebView を作り直して最初のページから開く
@@ -133,6 +137,7 @@ private fun PageCaptureContent(
     onCaptureClick: () -> Unit,
     modifier: Modifier = Modifier,
     range: CaptureRange = CaptureRange.Full,
+    shutter: ShutterState = remember { ShutterState() },
     onRangeChange: ((CaptureRange) -> CaptureRange) -> Unit = {},
     page: @Composable (Modifier) -> Unit
 ) {
@@ -152,7 +157,7 @@ private fun PageCaptureContent(
             // ページの表示を外すことで、最初から開き直すときに WebView を作り直す
             if (state.loadFailure != PageLoadFailure.PAGE_LOST) page(Modifier.fillMaxSize())
             // Android は画面に出ている内容をそのまま写すため、ページの上に重ねるのは、撮影できないこの間と、
-            // 撮影範囲の外だけにする。
+            // 撮影範囲の外、撮り終えた後のシャッターだけにする。
             // ページの表示を外さずに隠すのは、履歴を残して前のページに戻れるようにするため
             if (state.isPageHidden) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -170,6 +175,7 @@ private fun PageCaptureContent(
                     onMove = { delta -> if (!state.isCapturing) onRangeChange { it.movedBy(delta) } }
                 )
             }
+            ShutterOverlay(state = shutter, range = range)
         }
         val isPageKept = state.loadFailure == PageLoadFailure.PAGE_KEPT
         if (isPageKept || state.isMoveBlocked) {

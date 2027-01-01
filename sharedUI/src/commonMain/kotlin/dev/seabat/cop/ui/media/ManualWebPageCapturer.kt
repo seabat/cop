@@ -2,10 +2,12 @@ package dev.seabat.cop.ui.media
 
 import androidx.lifecycle.Lifecycle
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -74,9 +76,12 @@ data class ManualCaptureState(
  * 状態が [PageLoadFailure.PAGE_LOST] になったら、新しいインスタンスを作って最初からやり直す
  *
  * @param screenState ページを置いた画面の状態。撮り終えたときに画面が操作できる状態でなければ、結果を捨てる
+ * @param playShutter 撮れたことを見せる演出。終わるまで待ってから [onCaptured] を呼ぶ。Android は画面に出ている内容を
+ * そのまま写すため、演出が画像に写らないように、写し終えてから始める
  */
 class ManualWebPageCapturer(
     private val screenState: StateFlow<Lifecycle.State>,
+    private val playShutter: suspend () -> Unit = {},
     private val onCaptured: (CapturedWebPage) -> Unit
 ) : WebPageController {
     private sealed interface Request {
@@ -209,8 +214,12 @@ class ManualWebPageCapturer(
         }
 
     private suspend fun capture(page: WebPage, range: CaptureRange) {
-        val capturedPage = withTimeoutOrNull(CAPTURE_TIMEOUT) { page.capture(range) }
-        // 撮影中に戻る操作をしたときに、やめたはずの画像を渡さない。読み込みの失敗は、撮影の失敗より優先して見せる
+        // 画像の形式への変換には時間がかかるため、演出はその間に見せる。coroutineScope は、演出が終わるまで待つ
+        val capturedPage =
+            coroutineScope {
+                withTimeoutOrNull(CAPTURE_TIMEOUT) { page.capture(range, onShot = { launch { playShutter() } }) }
+            }
+        // 撮影中や演出の間に戻る操作をしたときに、やめたはずの画像を渡さない。読み込みの失敗は、撮影の失敗より優先して見せる
         val isDiscarded = !screenState.value.isAtLeast(Lifecycle.State.RESUMED) || _state.value.isPageHidden
         when {
             isDiscarded -> _state.update { it.copy(isCapturing = false) }
